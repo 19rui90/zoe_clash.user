@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ZOE - Clash Screenshot
 // @namespace    https://www.managerzone.com/
-// @version      1.2.6.8
+// @version      1.2.6.9
 // @description  Gera imagens do Clash Matcher com upload e guestbook
 // @author       ruisimoes
 // @license      MIT
@@ -20,17 +20,27 @@
 // @connect      raw.githubusercontent.com
 // @connect      ibb.co
 // @connect      api.imgbb.com
+// @connect      catbox.moe
+// @connect      pomf.lain.la
 // @connect      ouo.io
 // @connect      ouo.press
 // @updateURL   https://raw.githubusercontent.com/19rui90/zoe_clash.user/main/zoe_clash.user.js
 // @downloadURL https://raw.githubusercontent.com/19rui90/zoe_clash.user/main/zoe_clash.user.js
 // @supportURL  https://greasefork.org/scripts/588299/feedback
 // ==/UserScript==
+// TEMP_DISABLE_EXISTING_POST_CHECK
 
 (function () {
     'use strict';
 
-    const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwx8MX_3l_bMga46UQ0SxQeW0fx8kqD2vEKi0H7pAT9-8XBoTHd8j7fJuZUIRy5B7OhyQ/exec';
+    // Garantir que o botão de teste de chat (zoe-chat-test-icon) está sempre oculto
+    try {
+        const hideStyle = document.createElement('style');
+        hideStyle.textContent = '#zoe-chat-test-icon { display: none !important; }';
+        document.head.appendChild(hideStyle);
+    } catch(e) {}
+
+    const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyarG7vxhtbwBO1cLEzYp5LcLhY45QkQYMXMuklB1aEvIb2RCIO8hKlAl-plzCVy984/exec';
     const REMOTE_LOG_ACTION = 'clashLog';
     const ZOE_LOG_MAX_ENTRIES = 600;
     const ZOE_LOG_MAX_TEXT = 3000;
@@ -111,13 +121,11 @@
             boardType: 'Tipo de Board',
             autoRun: 'AutoRun',
             autoRunBefore: 'Executar AutoRun antes (horas)',
-            autoMessage: 'AutoMessage',
-            autoMessageBefore: 'Executar AutoMessage antes (horas)',
-            autoMessageTemplate: 'Template do AutoMessage',
-            chatToManagers: 'Chat para Managers',
-            chatTemplate: 'Template do Chat',
-            sendDiagnosticLogs: 'Enviar logs de diagnóstico',
-            sendDiagnosticLogsTooltip: 'Envia registos técnicos automáticos quando o fluxo gera uma imagem (sem emails nem passwords). Cliques manuais, testes de chat e tentativas de Auto-Mensagem são sempre registados.',
+            autoMessage: 'Lembrete do Desafio',
+            autoMessageBefore: 'Executar Lembrete do Desafio antes (horas)',
+            autoMessageTemplate: 'Template do Lembrete do Desafio',
+            chatToManagers: 'Mensagem Privada para Managers',
+            chatTemplate: 'Template de Mensagem Privada',
             save: 'Guardar',
             cancel: 'Cancelar',
             soccer: 'Futebol',
@@ -142,10 +150,10 @@
             after2Months: '2 meses',
             after3Months: '3 meses',
             after6Months: '6 meses',
-            auto: 'Auto?',
+            auto: 'Envio Automático',
             run: 'Executar',
             hoursBeforeNextRound: 'horas antes da próxima jornada',
-            autoMessage: 'Auto-Mensagem',
+            autoMessage: 'Lembrete do Desafio',
             suggestions: 'Sugestões',
             checkUpdates: 'Verificar atualizações',
             versionHistory: 'Histórico de versões',
@@ -157,17 +165,20 @@
             users: 'Usuários',
             teams: 'Equipas',
             pointsMatches: 'Pontos/Partidas',
-            askBefore: 'Perguntar antes?',
-            message: 'Mensagem',
-            chat: 'Chat?',
-            noImageWarning: '⚠ Nenhuma imagem será publicada (falta *image* ou *image_stats* na mensagem)',
+            askBefore: 'Confirmar antes de publicar',
+            message: 'Publicação no Painel',
+            chat: 'Mensagem Privada',
+            noImageWarning: '⚠ Nenhuma imagem será publicada (falta *image* ou *image_stats* na publicação)',
             teamsUsers: 'Equipas / User',
-            chatTooltip: 'Ao ativar esta opção, quando a imagem é publicada no painel com sucesso, cada manager da sua federação receberá uma mensagem privada com os dados do seu próprio confronto (1 mensagem por manager por jornada).',
-            chineseTooltip: 'Mostra "Usuários" se o rival for chinês',
+            chatTooltip: 'Ao ativar esta opção, quando a imagem é publicada no painel com sucesso, cada manager da sua federação receberá uma mensagem privada com os dados do seu próprio desafio (1 mensagem por manager por jornada).',
+            guestbookTooltip: 'Publica a imagem do clash no painel da federação. A mensagem segue o template configurado.',
+            autoRunTooltip: 'Executa a publicação no painel de mensagens automaticamente num horário programado.',
+            autoMessageTooltip: 'Envia uma mensagem automática aos managers da federação com o alinhamento dos desafios, num horário programado.',
+            chineseTooltip: 'Mostra "Utilizadores" se o rival for chinês',
             selectedCount: 'selecionadas',
             sendSuggestions: 'Envia-me Sugestões',
             imageQuality: 'Qualidade da imagem gerada',
-            templateModalTitle: 'Editar Mensagem',
+            templateModalTitle: 'Editar Publicação no Painel',
             templateModalSave: 'Guardar',
             templateModalCancel: 'Cancelar',
             availableVariables: 'Variáveis disponíveis:',
@@ -186,7 +197,7 @@
             varDescImage: 'Tabela',
             varDescImageStats: 'Tabela com Estatísticas',
 			varDescUrl: 'Endereço da imagem',
-            chatModalTitle: 'Chat',
+            chatModalTitle: 'Mensagem Privada',
             chatModalTest: 'Pré-Vizualização',
             chatModalVariables: 'Variáveis:',
             chatModalUser: '*user* - Nome do usuário',
@@ -220,20 +231,20 @@
             autorunInactive: 'AutoRun: INACTIVA',
             autorunActive: 'AutoRun: ATIVA',
             autorunStatusTitle: 'Estado do AutoRun',
-            automessagePrefix: 'Auto-Mensagem: ',
+            automessagePrefix: 'Lembrete do Desafio: ',
             automessageUntil: ' até envio',
             automessageStatusTitle: 'Clicar para ver os managers em falta',
             newVersionAvailable: 'Nova versão disponível',
             clickToUpdate: 'Clique para atualizar',
             autorunUntilExecution: ' até execução',
-            automessageInactive: 'Auto-Mensagem: INACTIVA',
-            automessageSending: 'Auto-Mensagem: a enviar',
+            automessageInactive: 'Lembrete do Desafio: INACTIVO',
+            automessageSending: 'Lembrete do Desafio: a enviar',
             automessageOf: ' a ',
-            automessageSent: 'Auto-Mensagem: ',
+            automessageSent: 'Lembrete do Desafio: ',
             automessageSentCount: ' enviadas',
             automessageFailed: ' (',
             automessageFailedCount: ' falharam)',
-            automessageDeferred: 'Auto-Mensagem: adiada 10 min',
+            automessageDeferred: 'Lembrete do Desafio: adiado 10 min',
             currentVersion: 'Versão atual',
             remoteVersionLabel: 'Nova versão',
             generatingImage: 'A gerar imagem...',
@@ -314,13 +325,11 @@
             boardType: 'Board Type',
             autoRun: 'AutoRun',
             autoRunBefore: 'Run AutoRun before (hours)',
-            autoMessage: 'AutoMessage',
-            autoMessageBefore: 'Run AutoMessage before (hours)',
-            autoMessageTemplate: 'AutoMessage Template',
-            chatToManagers: 'Chat to Managers',
-            chatTemplate: 'Chat Template',
-            sendDiagnosticLogs: 'Send diagnostic logs',
-            sendDiagnosticLogsTooltip: 'Sends automatic technical reports when the flow generates an image (no emails or passwords). Manual clicks, chat tests and Auto-Message attempts are always logged.',
+            autoMessage: 'Challenge Reminder',
+            autoMessageBefore: 'Run Challenge Reminder before (hours)',
+            autoMessageTemplate: 'Challenge Reminder Template',
+            chatToManagers: 'Private Message to Managers',
+            chatTemplate: 'Private Message Template',
             language: 'Language',
             save: 'Save',
             cancel: 'Cancel',
@@ -346,10 +355,10 @@
             after2Months: '2 months',
             after3Months: '3 months',
             after6Months: '6 months',
-            auto: 'Auto?',
+            auto: 'Envio Automático',
             run: 'Run',
             hoursBeforeNextRound: 'hours before next round',
-            autoMessage: 'Auto-Message',
+            autoMessage: 'Challenge Reminder',
             suggestions: 'Suggestions',
             checkUpdates: 'Check for updates',
             versionHistory: 'Version history',
@@ -362,16 +371,19 @@
             teams: 'Teams',
             pointsMatches: 'Points/Matches',
             askBefore: 'Ask before?',
-            message: 'Message',
-            chat: 'Chat?',
-            noImageWarning: '⚠ No image will be published (missing *image* or *image_stats* in message)',
+            message: 'Board Post',
+            chat: 'Private Message',
+            noImageWarning: '⚠ No image will be published (missing *image* or *image_stats* in the post)',
             teamsUsers: 'Teams / Users',
             chatTooltip: 'When this option is enabled, after the image is successfully published to the board, each manager in your federation will receive a private message with their own matchup data (1 message per manager per round).',
+            guestbookTooltip: 'Publishes the clash image to the federation board. The message follows the configured template.',
+            autoRunTooltip: 'Automatically posts to the message board at a scheduled time.',
+            autoMessageTooltip: 'Sends an automatic message to federation managers with the scheduling of challenges, at a scheduled time.',
             chineseTooltip: 'Shows "Users" if rival is Chinese',
             selectedCount: 'selected',
             sendSuggestions: 'Send me suggestions',
             imageQuality: 'Generated image quality',
-            templateModalTitle: 'Edit Message',
+            templateModalTitle: 'Edit Board Post',
             templateModalSave: 'Save',
             templateModalCancel: 'Cancel',
             availableVariables: 'Available variables:',
@@ -390,7 +402,7 @@
             varDescImage: 'Table',
             varDescImageStats: 'Table with Statistics',
 			varDescUrl: 'Image URL',
-            chatModalTitle: 'Chat',
+            chatModalTitle: 'Private Message',
             chatModalTest: 'Test',
             chatModalVariables: 'Variables:',
             chatModalUser: '*user* - User name',
@@ -424,20 +436,20 @@
             autorunInactive: 'AutoRun: INACTIVE',
             autorunActive: 'AutoRun: ACTIVE',
             autorunStatusTitle: 'AutoRun Status',
-            automessagePrefix: 'Auto-Message: ',
+            automessagePrefix: 'Challenge Reminder: ',
             automessageUntil: ' until send',
             automessageStatusTitle: 'Click to see missing managers',
             newVersionAvailable: 'New version available',
             clickToUpdate: 'Click to update',
             autorunUntilExecution: ' until execution',
-            automessageInactive: 'Auto-Message: INACTIVE',
-            automessageSending: 'Auto-Message: sending to',
+            automessageInactive: 'Challenge Reminder: INACTIVE',
+            automessageSending: 'Challenge Reminder: sending to',
             automessageOf: ' to ',
-            automessageSent: 'Auto-Message: ',
+            automessageSent: 'Challenge Reminder: ',
             automessageSentCount: ' sent',
             automessageFailed: ' (',
             automessageFailedCount: ' failed)',
-            automessageDeferred: 'Auto-Message: deferred 10 min',
+            automessageDeferred: 'Challenge Reminder: deferred 10 min',
             currentVersion: 'Current version',
             remoteVersionLabel: 'New version',
             generatingImage: 'Generating image...',
@@ -518,13 +530,11 @@
             boardType: 'Tipo de Board',
             autoRun: 'AutoRun',
             autoRunBefore: 'Ejecutar AutoRun antes (horas)',
-            autoMessage: 'AutoMessage',
-            autoMessageBefore: 'Ejecutar AutoMessage antes (horas)',
-            autoMessageTemplate: 'Template de AutoMessage',
-            chatToManagers: 'Chat a Managers',
-            chatTemplate: 'Template de Chat',
-            sendDiagnosticLogs: 'Enviar registros de diagnóstico',
-            sendDiagnosticLogsTooltip: 'Envía registros técnicos automáticos cuando el flujo genera una imagen (sin correos ni contraseñas). Los clics manuales, las pruebas de chat y los intentos de Auto-Mensaje siempre se registran.',
+            autoMessage: 'Recordatorio del Desafío',
+            autoMessageBefore: 'Ejecutar Recordatorio del Desafío antes (horas)',
+            autoMessageTemplate: 'Template de Recordatorio del Desafío',
+            chatToManagers: 'Mensaje Privado a Managers',
+            chatTemplate: 'Template de Mensaje Privado',
             language: 'Idioma',
             save: 'Guardar',
             cancel: 'Cancelar',
@@ -550,10 +560,10 @@
             after2Months: '2 meses',
             after3Months: '3 meses',
             after6Months: '6 meses',
-            auto: 'Auto?',
+            auto: 'Envio Automático',
             run: 'Ejecutar',
             hoursBeforeNextRound: 'horas antes de la próxima jornada',
-            autoMessage: 'Auto-Mensaje',
+            autoMessage: 'Recordatorio del Desafío',
             suggestions: 'Sugerencias',
             checkUpdates: 'Verificar actualizaciones',
             versionHistory: 'Historial de versiones',
@@ -566,16 +576,19 @@
             teams: 'Equipos',
             pointsMatches: 'Puntos/Partidos',
             askBefore: 'Preguntar antes?',
-            message: 'Mensaje',
-            chat: 'Chat?',
-            noImageWarning: '⚠ No se publicará ninguna imagen (falta *image* o *image_stats* en el mensaje)',
+            message: 'Publicación en el Panel',
+            chat: 'Mensaje Privado',
+            noImageWarning: '⚠ No se publicará ninguna imagen (falta *image* o *image_stats* en la publicación)',
             teamsUsers: 'Equipos / Usuarios',
             chatTooltip: 'Al activar esta opción, cuando la imagen se publique con éxito en el panel, cada manager de su federación recibirá un mensaje privado con los datos de su propio enfrentamiento (1 mensaje por manager por jornada).',
+            guestbookTooltip: 'Publica la imagen del clash en el panel de la federación. El mensaje sigue la plantilla configurada.',
+            autoRunTooltip: 'Publica automáticamente en el panel de mensagens a una hora programada.',
+            autoMessageTooltip: 'Envía un mensaje automático a los managers de la federación con el calendario de desafíos, a una hora programada.',
             chineseTooltip: 'Muestra "Usuarios" si el rival es chino',
             selectedCount: 'seleccionadas',
             sendSuggestions: 'Envíame sugerencias',
             imageQuality: 'Calidad de la imagen generada',
-            templateModalTitle: 'Editar Mensaje',
+            templateModalTitle: 'Editar Publicación en el Panel',
             templateModalSave: 'Guardar',
             templateModalCancel: 'Cancelar',
             availableVariables: 'Variables disponibles:',
@@ -594,7 +607,7 @@
             varDescImage: 'Tabla',
             varDescImageStats: 'Tabla con Estadísticas',
 			varDescUrl: 'Dirección de la imagen',
-            chatModalTitle: 'Chat',
+            chatModalTitle: 'Mensaje Privado',
             chatModalTest: 'Prueba',
             chatModalVariables: 'Variables:',
             chatModalUser: '*user* - Nombre de usuario',
@@ -628,20 +641,20 @@
             autorunInactive: 'AutoRun: INACTIVO',
             autorunActive: 'AutoRun: ACTIVO',
             autorunStatusTitle: 'Estado del AutoRun',
-            automessagePrefix: 'Auto-Mensaje: ',
+            automessagePrefix: 'Recordatorio del Desafío: ',
             automessageUntil: ' hasta envío',
             automessageStatusTitle: 'Click para ver los managers faltantes',
             newVersionAvailable: 'Nueva versión disponible',
             clickToUpdate: 'Click para actualizar',
             autorunUntilExecution: ' hasta ejecución',
-            automessageInactive: 'Auto-Mensaje: INACTIVO',
-            automessageSending: 'Auto-Mensaje: enviando a',
+            automessageInactive: 'Recordatorio del Desafío: INACTIVO',
+            automessageSending: 'Recordatorio del Desafío: enviando a',
             automessageOf: ' a ',
-            automessageSent: 'Auto-Mensaje: ',
+            automessageSent: 'Recordatorio del Desafío: ',
             automessageSentCount: ' enviadas',
             automessageFailed: ' (',
             automessageFailedCount: ' fallaron)',
-            automessageDeferred: 'Auto-Mensaje: aplazada 10 min',
+            automessageDeferred: 'Recordatorio del Desafío: aplazado 10 min',
             currentVersion: 'Versión actual',
             remoteVersionLabel: 'Nueva versión',
             generatingImage: 'Generando imagen...',
@@ -808,11 +821,11 @@
             }
         });
 
-        // Atualizar textos "Auto?" e relacionados
+        // Atualizar textos "Envio Automático" e relacionados
         const autoLabels = panel.querySelectorAll('span[style*="font-weight:bold;color:#ccc"]');
         autoLabels.forEach(el => {
             const currentText = el.textContent.trim();
-            if (currentText === 'Auto?' || currentText === '¿Auto?') {
+            if (currentText === 'Auto?' || currentText === '¿Auto?' || currentText === 'Envio Automático' || currentText === 'Envío Automático') {
                 el.textContent = t('auto');
             }
         });
@@ -1519,8 +1532,7 @@
             })(cfg && cfg.autoMessageBefore),
             autoMessageTemplate: (cfg && cfg.autoMessageTemplate) || '',
             chatToManagers: cfg ? cfg.chatToManagers === true : false,
-            chatTemplate: (cfg && cfg.chatTemplate) || '',
-            sendDiagnosticLogs: cfg ? cfg.sendDiagnosticLogs !== false : true
+            chatTemplate: (cfg && cfg.chatTemplate) || ''
         };
     }
 
@@ -1695,10 +1707,34 @@
         }
         console.log('ZOE Clash: extractRivalFedId — no rival found');
         return null;
-    }
+        }
 
-    // Extrai os fids das federações da tabela #standings (clash-standings)
-    function extractStandingsFids(html) {
+        // Extrai o nome da nossa federação a partir do DOM do clash standings
+        function extractOurFedName(ourId) {
+            if (!ourId) return '';
+            try {
+                const links = document.querySelectorAll('.clash-standings .fed_link');
+                for (const link of links) {
+                    const m = link.href.match(/fid=(\d+)/);
+                    if (m && m[1] === String(ourId)) {
+                        const name = link.textContent.trim();
+                        if (name) return name;
+                    }
+                }
+                const opts = document.querySelectorAll('#federation-select option');
+                for (const opt of opts) {
+                    if (opt.value === String(ourId)) {
+                        return opt.textContent.trim();
+                    }
+                }
+            } catch(e) {
+                console.log('ZOE: erro ao extrair nome da federação:', e.message);
+            }
+            return '';
+        }
+
+        // Extrai os fids das federações da tabela #standings (clash-standings)
+        function extractStandingsFids(html) {
         const fids = [];
         if (!html) return fids;
         const blockMatch = html.match(/<div id="standings">([\s\S]*?)<\/div>\s*<\/div>/i) || html.match(/id="standings"[\s\S]*?<\/table>/i);
@@ -1819,36 +1855,53 @@
     async function sendClashDiagnosticLog(payload) {
         const baseUrl = getGoogleAppsScriptUrl();
         if (!baseUrl) return false;
-        try {
-            const body = JSON.stringify(Object.assign({ action: REMOTE_LOG_ACTION }, payload));
-            const resp = await new Promise((resolve, reject) => {
-                GM_xmlhttpRequest({
-                    method: 'POST',
-                    url: baseUrl,
-                    headers: { 'Content-Type': 'text/plain' },
-                    data: body,
-                    timeout: 30000,
-                    onload: (r) => resolve(r.responseText || ''),
-                    onerror: () => reject(new Error('Falha ao enviar log')),
-                    ontimeout: () => reject(new Error('Timeout ao enviar log'))
-                });
-            });
-            const text = String(resp || '');
-            let accepted = false;
+        const body = JSON.stringify(Object.assign({ action: REMOTE_LOG_ACTION }, payload));
+        let lastError = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
             try {
-                const json = JSON.parse(text);
-                accepted = !!(json && (json.ok === true || json.success === true));
-            } catch(e) {}
-            if (!accepted && /(não encontrada|not found|error|erro)/i.test(text)) {
-                console.warn('ZOE Log: servidor recusou o log — verificar doPost no Apps Script:', text.slice(0, 200));
-                return false;
+                const resp = await new Promise((resolve, reject) => {
+                    GM_xmlhttpRequest({
+                        method: 'POST',
+                        url: baseUrl,
+                        headers: { 'Content-Type': 'text/plain' },
+                        data: body,
+                        timeout: 30000,
+                        onload: (r) => resolve(r.responseText || ''),
+                        onerror: () => reject(new Error('Falha ao enviar log')),
+                        ontimeout: () => reject(new Error('Timeout ao enviar log'))
+                    });
+                });
+                const text = String(resp || '');
+                let accepted = false;
+                try {
+                    const json = JSON.parse(text);
+                    accepted = !!(json && (json.ok === true || json.success === true));
+                } catch(e) {}
+                if (!accepted && /(não encontrada|not found|error|erro)/i.test(text)) {
+                    console.warn('ZOE Log: servidor recusou o log — verificar doPost no Apps Script:', text.slice(0, 200));
+                    return false;
+                }
+                console.log('ZOE Log: diagnóstico enviado (' + body.length + ' bytes) — resposta:', text.slice(0, 120));
+                return true;
+            } catch(e) {
+                lastError = e && e.message ? e.message : String(e);
+                console.warn('ZOE Log: tentativa ' + attempt + '/3 falhou:', lastError);
+                if (attempt < 3) await new Promise(r => setTimeout(r, 2000 * attempt));
             }
-            console.log('ZOE Log: diagnóstico enviado (' + body.length + ' bytes) — resposta:', text.slice(0, 120));
-            return true;
-        } catch(e) {
-            console.warn('ZOE Log: não foi possível enviar diagnóstico:', e.message);
-            return false;
         }
+        console.warn('ZOE Log: não foi possível enviar diagnóstico após 3 tentativas:', lastError);
+        return false;
+    }
+
+    function formatFailureSummary(failures, primaryError) {
+        const list = Array.isArray(failures) ? failures : [];
+        const parts = list.map(f => {
+            const who = f && f.name ? ' [' + f.name + ']' : '';
+            return (f && f.stage ? f.stage : 'falha') + ': ' + (f && f.reason ? f.reason : 'sem motivo') + who;
+        });
+        const errorText = primaryError ? String(primaryError) : '';
+        if (errorText && !parts.some(p => p.indexOf(errorText) >= 0)) parts.unshift('erro: ' + errorText);
+        return parts.join(' | ').slice(0, 30000);
     }
 
     function extractFederationUsernames(html) {
@@ -1879,6 +1932,28 @@
 
     function getImgbbKey() { return IMGBB_KEY; }
 
+    /**
+ * Mostra um modal de aviso quando o upload da imagem falha.
+ * Informa o utilizador e confirma que o log foi enviado para o Sheets.
+ */
+function showUploadErrorModal(errorMsg) {
+    const modalId = 'zoe-upload-error-modal';
+    const existing = document.getElementById(modalId);
+    if (existing) existing.remove();
+    const modal = document.createElement('div');
+    modal.id = modalId;
+    modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:10000002;display:flex;align-items:center;justify-content:center;';
+    modal.innerHTML = '<div style=\"background:#1a1a2e;color:#eee;padding:24px;border-radius:12px;width:90%;max-width:480px;font-family:Arial,sans-serif;box-shadow:0 4px 24px rgba(0,0,0,0.8);\">\n' +
+        '<div style=\"display:flex;align-items:center;margin-bottom:16px;\"><span style=\"font-size:32px;margin-right:12px;\">⚠️</span><b style=\"font-size:18px\">Upload de Imagem Falhou</b></div>\n' +
+        '<p style="font-size:14px;line-height:1.5;margin:0 0 16px;">Não foi possível enviar a imagem para nenhum serviço de upload.</p>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:11px;color:#888;">O log foi enviado para o Sheets automaticamente.</span><button id="zoe-upload-close" style="background:#e94560;color:#fff;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-size:13px;">Entendi</button></div>' +
+        '</div>';
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function(e) { if (e.target === modal || e.target.id === 'zoe-upload-close') modal.remove(); });
+    console.log('ZOE Upload: modal de erro mostrado ao utilizador');
+    return modal;
+}
+
     async function uploadToImgbb(blob, expiration, customFileName) {
         const key = getImgbbKey();
         if (!key) throw new Error('API key do imgbb nao configurada. Abre a config do ZOE e adiciona a key.');
@@ -1886,6 +1961,7 @@
         const boundary = '----ZOE' + Date.now();
         const fileName = customFileName || 'zoe_clash_' + Date.now() + '.png';
         const encoder = new TextEncoder();
+        console.log('ZOE Upload (imgbb): a enviar blob de', blob.size, 'bytes para https://api.imgbb.com/1/upload...');
         const arrayBuffer = await new Promise(resolve => {
             const reader = new FileReader();
             reader.onloadend = () => resolve(reader.result);
@@ -1909,11 +1985,12 @@
             GM_xmlhttpRequest({
                 method: 'POST',
                 url: 'https://api.imgbb.com/1/upload',
+                timeout: 15000,
                 headers: { 'Content-Type': 'multipart/form-data; boundary=' + boundary },
-                data: body.buffer,
+                data: body,
                 onload: (resp) => {
                     const text = resp.responseText || '';
-                    console.log('ZOE Upload: status =', resp.status, 'text =', text.substring(0, 500));
+                    console.log('ZOE Upload (imgbb): status =', resp.status, 'text =', text.substring(0, 500));
                     try {
                         const json = JSON.parse(text);
                         if (json && (json.success || json.status_code === 200) && json.data && json.data.url) { resolve(json.data.url); return; }
@@ -1927,20 +2004,130 @@
         });
     }
 
+    // O imgbb está intermitente: depois de falhar, não voltamos a tentar durante
+    // 30 min nesta sessão (evita 15s de espera por cada imagem seguinte).
+    let _imgbbCooldownUntil = 0;
+    const IMGBB_COOLDOWN_MS = 30 * 60 * 1000;
+
     async function uploadImage(blob, expiration, customFileName) {
-        for (let attempt = 0; attempt < 3; attempt++) {
+        let lastError = '';
+        // 1: imgbb (primário, timeout 15s)
+        if (Date.now() >= _imgbbCooldownUntil) {
             try {
                 return await uploadToImgbb(blob, expiration, customFileName);
             } catch (e) {
-                console.log('ZOE Upload: tentativa', attempt + 1, 'falhou:', e.message);
-                if (attempt < 2) {
-                    await new Promise(r => setTimeout(r, 3000 * (attempt + 1)));
-                } else {
-                    throw e;
-                }
+                lastError = 'imgbb: ' + e.message;
+                _imgbbCooldownUntil = Date.now() + IMGBB_COOLDOWN_MS;
+                console.log('ZOE Upload (imgbb): falhou:', e.message, '— ignorado durante 30 min nesta sessão');
             }
+        } else {
+            lastError = 'imgbb: ignorado (falhou há pouco)';
+            console.log('ZOE Upload: imgbb em cooldown, a saltar...');
         }
+        // 2: catbox.moe (permanente, sem API key)
+        try {
+            console.log('ZOE Upload: a tentar catbox.moe...');
+            const url = await uploadToCatbox(blob, customFileName);
+            if (url) {
+                console.log('ZOE Upload (catbox): sucesso =', url);
+                return url;
+            }
+        } catch (e) {
+            lastError += ' | catbox: ' + e.message;
+            console.log('ZOE Upload (catbox): falhou:', e.message);
+        }
+        // 3: pomf.lain.la (permanente, sem API key)
+        try {
+            console.log('ZOE Upload: catbox falhou, a tentar pomf.lain.la...');
+            const url = await uploadToPomf(blob, customFileName);
+            if (url) {
+                console.log('ZOE Upload (pomf): sucesso =', url);
+                return url;
+            }
+        } catch (e) {
+            lastError += ' | pomf: ' + e.message;
+            console.log('ZOE Upload (pomf): falhou:', e.message);
+        }
+        throw new Error('Upload falhou em todos os serviços: ' + lastError);
     }
+
+    /**
+ * Upload de fallback para catbox.moe (permanente, sem API key).
+ * API: POST https://catbox.moe/user/api.php
+ * Formato: multipart/form-data com reqtype=fileupload e fileToUpload.
+ * Resposta: texto puro com o URL da imagem.
+ */
+    async function uploadToCatbox(blob, customFileName) {
+    const fileName = customFileName || ('zoe_clash_' + Date.now() + '.png');
+    console.log('ZOE Upload (catbox): DEBUG START | blob.size:', blob.size, '| blob.type:', blob.type);
+
+    const form = new FormData();
+    form.append('reqtype', 'fileupload');
+    form.append('fileToUpload', blob, fileName);
+
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        GM_xmlhttpRequest({
+            method: 'POST',
+            url: 'https://catbox.moe/user/api.php',
+            timeout: 15000,
+            data: form,
+            onload: (resp) => {
+                if (settled) return;
+                settled = true;
+                const text = String(resp.responseText || '').trim();
+                console.log('ZOE Upload (catbox): DONE — status:', resp.status, '| body.len:', text.length, '| body.preview:', JSON.stringify(text.substring(0, 200)));
+                if (resp.status === 200 && /^https?:\/\//.test(text)) {
+                    resolve(text);
+                    return;
+                }
+                reject(new Error('catbox: ' + resp.status + ' ' + (text || 'empty')));
+            },
+            onerror: () => { if (!settled) { settled = true; reject(new Error('catbox: Erro de rede')); } },
+            ontimeout: () => { if (!settled) { settled = true; reject(new Error('catbox: Timeout')); } }
+        });
+    });
+}
+
+    /**
+ * Upload de fallback para pomf.lain.la (permanente, sem API key).
+ * API: POST https://pomf.lain.la/upload.php
+ * Formato: multipart/form-data com o campo files[].
+ * Resposta: JSON { success: true, files: [{ url: "..." }] }.
+ */
+    async function uploadToPomf(blob, customFileName) {
+    const fileName = customFileName || ('zoe_clash_' + Date.now() + '.png');
+    console.log('ZOE Upload (pomf): DEBUG START | blob.size:', blob.size, '| blob.type:', blob.type);
+
+    const form = new FormData();
+    form.append('files[]', blob, fileName);
+
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        GM_xmlhttpRequest({
+            method: 'POST',
+            url: 'https://pomf.lain.la/upload.php',
+            timeout: 15000,
+            data: form,
+            onload: (resp) => {
+                if (settled) return;
+                settled = true;
+                const text = String(resp.responseText || '');
+                console.log('ZOE Upload (pomf): DONE — status:', resp.status, '| body.len:', text.length, '| body.preview:', JSON.stringify(text.substring(0, 300)));
+                try {
+                    const json = JSON.parse(text);
+                    if (json && json.success && json.files && json.files[0] && json.files[0].url) {
+                        resolve(json.files[0].url);
+                        return;
+                    }
+                } catch (e) {}
+                reject(new Error('pomf: ' + resp.status + ' ' + (text || 'empty')));
+            },
+            onerror: () => { if (!settled) { settled = true; reject(new Error('pomf: Erro de rede')); } },
+            ontimeout: () => { if (!settled) { settled = true; reject(new Error('pomf: Timeout')); } }
+        });
+    });
+}
 
     // --- File Naming ---
 
@@ -2135,11 +2322,31 @@
         const seasonMatch = text.match(/[ÉE]poca\s+([\d.]+)/i);
         if (seasonMatch) info.season = seasonMatch[1];
         if (divLink) {
+            console.log('ZOE Clash: divLink.title =', JSON.stringify(divLink.title || ''));
+            // Try number after "ivis" (e.g., "Divisão 1.1")
             const divMatch = divLink.title.match(/ivis[^]*?\s+([\d.]+)/i);
             if (divMatch) info.division = divMatch[1];
+            // Try number before "ivis" (e.g., "1.1º Divisão")
+            if (!info.division) {
+                const preMatch = divLink.title.match(/([\d.]+)[ªº°]?[^"']*ivis/i);
+                if (preMatch) info.division = preMatch[1];
+            }
+            // FIX: If no number found, use full title text (e.g., "Elite Division")
+            if (!info.division) {
+                info.division = (divLink.title || divLink.textContent || '').trim();
+                console.log('ZOE Clash: divisão (divLink nome completo) =', JSON.stringify(info.division));
+            }
+            console.log('ZOE Clash: divisão (divLink) =', JSON.stringify(info.division));
         } else {
+            console.log('ZOE Clash: divLink não encontrado, a tentar texto completo:', JSON.stringify(text));
             const divMatch = text.match(/Division\s+([\d.]+)/i);
             if (divMatch) info.division = divMatch[1];
+            // Also try Portuguese "Divisão" with number before
+            if (!info.division) {
+                const preMatch = text.match(/([\d.]+)[ªº°]?[^"']*ivis/i);
+                if (preMatch) info.division = preMatch[1];
+            }
+            console.log('ZOE Clash: divisão (texto) =', JSON.stringify(info.division));
         }
         console.log('ZOE Clash: pageInfo =', JSON.stringify(info));
         return info;
@@ -2318,9 +2525,17 @@
         return msg;
     }
 
-    async function postToGuestbook(message, sport, boardType, ourId) {
+    async function postToGuestbook(message, sport, boardType, ourId, failureCtx) {
         const statusEl = document.getElementById('zoe-status');
         const bbcode = message;
+        const failure = failureCtx || null;
+        const fail = (stage, reason) => {
+            if (failure) {
+                failure.stage = stage;
+                failure.reason = String(reason || 'Falha desconhecida');
+            }
+            return false;
+        };
 
         if (boardType === 'none' || !boardType) {
             if (statusEl) statusEl.textContent = t('postingToGuestbook');
@@ -2339,7 +2554,7 @@
             if (!identId) {
                 if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">Erro: ident_id não encontrado no guestbook.</span>';
                 console.error('ZOE Guestbook: ident_id não encontrado no HTML');
-                return;
+                return fail('guestbook-ident', 'ident_id não encontrado no guestbook');
             }
             const postData = 'msg=' + encodeURIComponent(bbcode) + '&sport=' + sport;
             console.log('ZOE Guestbook: POST para ident_id=' + identId);
@@ -2371,7 +2586,7 @@
             } else {
                 console.error('ZOE Guestbook: falha ao postar, resposta =', postResp.status, body.substring(0, 200));
                 if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">Erro ao postar no guestbook (resposta rejeitada).</span>';
-                return false;
+                return fail('guestbook-post', 'Guestbook rejeitou o post (HTTP ' + postResp.status + '): ' + body.substring(0, 200));
             }
         } else {
             const boardTypeMap = { open: 1, federation: 2, team: 3 };
@@ -2428,7 +2643,7 @@
                 });
                 if (postResp.status !== 200) {
                     if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">Erro no post: HTTP ' + postResp.status + '</span>';
-                    return false;
+                    return fail('board-http', 'Painel recusou o post: HTTP ' + postResp.status);
                 } else {
                     const respBody = (postResp.responseText || '').trim();
                     console.log('ZOE Board: resposta body =', respBody.substring(0, 300));
@@ -2436,7 +2651,7 @@
                         const errMsg = 'Erro ao postar em "' + boardLabel + '".<br>Verifica se tens permissão para escrever neste painel.';
                         console.error('ZOE Board:', errMsg);
                         if (statusEl) statusEl.innerHTML = '<span style="color:#f44336;font-weight:bold">' + errMsg + '</span>';
-                        return false;
+                        return fail('board-post', 'Painel recusou o post em "' + boardLabel + '"; verifica permissões de escrita');
                     } else {
                         if (statusEl) statusEl.innerHTML = '<span style="color:#4caf50">' + t('imagePostedBoard') + ' "' + boardLabel + '"!</span>';
                         return true;
@@ -2445,12 +2660,50 @@
             } catch(e) {
                 console.error('ZOE Board: erro —', e.message);
                 if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">Erro ao postar no painel "' + boardLabel + '": ' + e.message + '</span>';
-                return false;
+                return fail('board-error', 'Erro ao postar no painel "' + boardLabel + '": ' + e.message);
             }
         }
     }
 
     // --- Existing Post Check ---
+
+    // Estado persistente da última jornada publicada no guestbook/painel.
+    // Não depende do serviço de upload usado (imgbb, catbox, pomf).
+    function getPostedRoundState(sport) {
+        try {
+            const raw = GM_getValue('zoe_posted_round_' + sport, 'null');
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+    }
+
+    function isRoundAlreadyPosted(sport, roundInfo) {
+        try {
+            const st = getPostedRoundState(sport);
+            if (!st || st.round === undefined || st.round === null) return null;
+            const info = normalizeRoundState_(roundInfo);
+            if (Number(st.round) !== Number(info.round)) return null;
+            if (st.season && info.season && String(st.season) !== String(info.season)) return null;
+            if (st.roundTs && info.ts && Number(st.roundTs) !== Number(info.ts)) return null;
+            return Number(st.round);
+        } catch (e) { return null; }
+    }
+
+    function savePostedRoundState(sport, roundInfo) {
+        try {
+            const info = normalizeRoundState_(roundInfo);
+            if (info.round === undefined || info.round === null || info.round === '') return;
+            GM_setValue('zoe_posted_round_' + sport, JSON.stringify({
+                round: Number(info.round),
+                season: info.season || '',
+                division: info.division || '',
+                roundTs: info.ts || 0,
+                ts: Date.now()
+            }));
+            console.log('ZOE Clash: jornada #' + info.round + ' registada como publicada');
+        } catch (e) {
+            console.log('ZOE Clash: erro ao guardar estado de publicação:', e.message);
+        }
+    }
 
     async function checkExistingClashPost(sport, ourId, nextRound) {
         // TEMPORÁRIO: verificação dos 4 locais (guestbook, aberto, membros da federação, membros da 1ª equipa) desativada para testes.
@@ -2463,6 +2716,15 @@
             }
             if (!nextRound) nextRound = await fetchNextRoundData(sport);
             if (!nextRound || !nextRound.ts) return null;
+
+            // Guard local: se esta jornada já foi publicada com sucesso, não voltar
+            // a gerar imagem nem a postar só porque o utilizador mudou de página.
+            const storedPosted = isRoundAlreadyPosted(sport, nextRound);
+            if (storedPosted) {
+                console.log('ZOE Clash: jornada #' + storedPosted + ' já publicada (estado local) — a saltar');
+                return storedPosted;
+            }
+
             const fmt = (d) => String(d.getDate()).padStart(2,'0') + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + d.getFullYear();
             const targetDate = new Date(nextRound.ts);
             const dayBefore = new Date(targetDate);
@@ -2515,8 +2777,13 @@
                     const datePart = (m[2] || '').trim().split(' ')[0];
                     if (!datePart) continue;
                     const content = m[3] || '';
-                    if (targetDates.includes(datePart) && (/ibb\.co/i.test(content) || /<img[^>]+src\s*=[^>]*ibb\.co/i.test(content))) {
-                        console.log('ZOE Clash: mensagem com URL ibb.co encontrada em ' + board.name + ', data=' + datePart + ' — a saltar publicacao');
+                    // Qualquer serviço de upload serve (imgbb, catbox, pomf).
+                    // Antes só reconhecia ibb.co e, após a troca de serviço, voltava
+                    // a publicar a mesma jornada em cada navegação.
+                    const hasImage = /https?:\/\/[^\s"'<>]+\.(?:png|jpe?g|gif|webp|bmp)(?:[?#][^\s"'<>]*)?/i.test(content) ||
+                                     /<img[^>]+src\s*=\s*["']?https?:\/\//i.test(content);
+                    if (targetDates.includes(datePart) && hasImage) {
+                        console.log('ZOE Clash: mensagem com imagem encontrada em ' + board.name + ', data=' + datePart + ' — a saltar publicacao');
                         return nextRound.round;
                     }
                 }
@@ -2550,10 +2817,21 @@
         let flowImageGenerated = false;
         const flowImageUrls = {};
         let flowGuestbookPosted = null;
+        let flowGuestbookTemplate = '';
+        let flowGuestbookMessage = '';
         let flowChatResult = { status: 'not-attempted' };
         let flowLogContext = null;
         let flowError = null;
         let flowOutcome = 'started';
+        const flowFailures = [];
+        const addFlowFailure = (stage, reason, target) => {
+            const msg = String(reason || 'Falha desconhecida');
+            const item = { stage: stage || 'flow', reason: msg };
+            if (target) item.target = target;
+            flowFailures.push(item);
+            if (!flowError) flowError = msg;
+            return item;
+        };
         const flowTimings = {};
         const flowLogStartSeq = zoeLogSeq;
         const flowStartedAt = Date.now();
@@ -2599,7 +2877,7 @@
         if (flowLogContext) flowLogContext.ourId = ourId || null;
         if (!ourId) {
             flowOutcome = 'error-no-federation';
-            flowError = 'Nenhuma federação encontrada';
+            addFlowFailure('federation', 'Nenhuma federação encontrada');
             const storedIds = getFedIdStorage();
             const info = '<br><br><span style="font-size:11px;color:#aaa">IDs guardados — Futebol: <b style="color:#e94560">' + (storedIds.soccer || 'nenhum') + '</b> | Hoquei: <b style="color:#e94560">' + (storedIds.hockey || 'nenhum') + '</b></span>';
             if (statusEl) statusEl.innerHTML = '<span style="color:#f44336;font-weight:bold">Erro: Nenhuma federação encontrada. Contactar o user @ruisimoes</span>' + info;
@@ -2623,6 +2901,14 @@
                 flowOutcome = 'skipped-existing-round';
                 if (statusEl) statusEl.innerHTML = '<span style="color:#ff9800">' + t('errorRoundAlreadyGenerated') + ' ' + existingRound + ' ' + t('errorRoundAlreadyGeneratedSuffix') + '</span>';
                 console.log('ZOE Clash: jornada #' + existingRound + ' ja postada');
+                if (!flowLogContext.pageInfo) {
+                    flowLogContext.pageInfo = {
+                        round: existingRound,
+                        season: (scheduleData && scheduleData.season) || '',
+                        division: (scheduleData && scheduleData.division) || '',
+                        rival: (scheduleData && scheduleData.rivalName) || ''
+                    };
+                }
                 if (autoRun) await scheduleAutoRun(sport, existingRound);
                 return;
             }
@@ -2673,7 +2959,7 @@
             const currentUser2 = detectCurrentUser();
             if (!currentUser2) {
                 flowOutcome = 'error-no-username';
-                flowError = 'Username não detetado';
+                addFlowFailure('username', 'Username não detetado');
                 if (statusEl) statusEl.innerHTML = '<span style="color:#f44336;font-weight:bold">' + t('errorNoUsername') + '</span>';
                 return;
             }
@@ -2819,7 +3105,7 @@
         if (flowLogContext) flowLogContext.rivalId = rivalId || null;
         if (!rivalId) {
             flowOutcome = 'error-no-rival';
-            flowError = 'Rival não detetado';
+            addFlowFailure('rival', 'Rival não detetado');
             if (statusEl) statusEl.innerHTML = '<span style="color:#f44336;font-weight:bold">' + t('errorNoFederation') + '</span>';
             return;
         }
@@ -2855,14 +3141,14 @@
             });
         } catch(e) {
             flowOutcome = 'error-api';
-            flowError = e.message;
+            addFlowFailure('api', e.message);
             console.error('ZOE Clash: erro ao buscar dados:', e.message);
             if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">Erro: ' + e.message + '</span>';
             return;
         }
         if (!tableHtml || tableHtml.trim().length === 0) {
             flowOutcome = 'error-empty-api';
-            flowError = 'Resposta vazia do statsxente';
+            addFlowFailure('api', 'Resposta vazia do statsxente');
             console.error('ZOE Clash: resposta vazia da API');
             if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">Resposta vazia do statsxente.</span>';
             return;
@@ -2903,21 +3189,21 @@
                         // continuar para a geração de imagem/upload/publicação abaixo (sem return)
                     } else {
                         flowOutcome = 'error-no-games';
-                        flowError = 'Fallback API sem jogos';
+                        addFlowFailure('api-fallback', 'Fallback API sem jogos');
                         console.log('ZOE Clash: fallback match mas a API continua sem jogos — manter erro');
                         if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">' + t('noGamesFound') + '</span>' + info;
                         return;
                     }
                 } catch(e) {
                     flowOutcome = 'error-api-fallback';
-                    flowError = e.message;
+                    addFlowFailure('api-fallback', e.message);
                     console.error('ZOE Clash: erro no fallback API:', e.message);
                     if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">' + t('noGamesFound') + '</span>' + info;
                     return;
                 }
             } else {
                 flowOutcome = 'error-no-games';
-                flowError = 'Sem jogos (sem match no fallback)';
+                addFlowFailure('no-games', 'Sem jogos (sem match no fallback)');
                 console.log('ZOE Clash: fallback — sem match entre prev=1 e atual — manter erro');
                 if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">' + t('noGamesFound') + '</span>' + info;
                 return;
@@ -3089,21 +3375,45 @@
                     }
                 }
                                 pageInfo = scheduleData ? { round: String(scheduleData.round), season: scheduleData.season || '', division: scheduleData.division || '', rival: scheduleData.rivalName || '' } : extractClashPageInfo();
+                console.log('ZOE Clash: [DEBUG] pageInfo construido =', JSON.stringify(pageInfo), '| scheduleData.division =', scheduleData ? JSON.stringify(scheduleData.division) : 'null');
                 if (flowLogContext && pageInfo) flowLogContext.pageInfo = { round: pageInfo.round, season: pageInfo.season, division: pageInfo.division, rival: pageInfo.rival };
                 const hasImagePlaceholder = /\*image\*/.test(clashSettings2.guestbookTemplate);
                 const hasImageStats = /\*image_stats\*/.test(clashSettings2.guestbookTemplate);
+                if (hasImagePlaceholder && !imgUrlPlain) addFlowFailure('image', 'Template do guestbook usa *image*, mas a imagem plain não foi gerada');
+                if (hasImageStats && !imgUrlStats) addFlowFailure('image', 'Template do guestbook usa *image_stats*, mas a imagem com stats não foi gerada');
                 const eloRows = parseClashMatchupTable(tableHtml);
                 const eloBlock = buildEloBlock(tableHtml);
                 if (eloBlock) console.log('ZOE Clash: bloco ELO/LMV gerado para ' + eloRows.length + ' confrontos');
                 const msg = buildGuestbookMessage(clashSettings2.guestbookTemplate, pageInfo, (hasImagePlaceholder && imgUrlPlain) ? imgUrlPlain : null, eloBlock, eloRows, false, (hasImageStats && imgUrlStats) ? imgUrlStats : null);
                 console.log('ZOE Clash: guestbook message =', msg);
-                const postedOk = await postToGuestbook(msg, sport, clashSettings2.boardType, ourId);
+                const guestbookFailure = {};
+                const postedOk = await postToGuestbook(msg, sport, clashSettings2.boardType, ourId, guestbookFailure);
+                flowGuestbookTemplate = clashSettings2 ? (clashSettings2.guestbookTemplate || '') : '';
+                flowGuestbookMessage = msg;
                 flowGuestbookPosted = postedOk;
+                if (postedOk) savePostedRoundState(sport, scheduleData || pageInfo);
+                if (!postedOk) addFlowFailure('guestbook', guestbookFailure.reason || 'Falha ao publicar no guestbook/painel');
                 logTiming('postGuestbook');
                 console.log('ZOE Clash: gate do chat | postedOk=' + postedOk + ' | chatToManagers=' + !!clashSettings2.chatToManagers + ' | templateLen=' + String(clashSettings2.chatTemplate || '').length + ' | autoRun=' + !!autoRun + ' | visibility=' + document.visibilityState);
                 if (postedOk && clashSettings2.chatToManagers && clashSettings2.chatTemplate && clashSettings2.chatTemplate.trim()) {
                     console.log('ZOE Clash: imagem postada com sucesso, a enviar mensagens do chat aos managers...');
                     flowChatResult = (await executeChatSend(sport, pageInfo, eloRows, ourId)) || { status: 'unknown' };
+                    if (flowChatResult && Array.isArray(flowChatResult.failures)) {
+                        flowChatResult.failures.forEach(f => addFlowFailure('chat-' + (f.stage || 'send'), f.reason, f.name));
+                    } else if (flowChatResult && flowChatResult.status === 'error') {
+                        addFlowFailure('chat', flowChatResult.message || 'Erro no envio de mensagens do chat');
+                    } else if (!flowChatResult || flowChatResult.status === 'unknown') {
+                        addFlowFailure('chat', 'Resultado desconhecido no envio de mensagens do chat');
+                    }
+                    if (flowChatResult && (!Array.isArray(flowChatResult.failures) || !flowChatResult.failures.length)) {
+                        if (flowChatResult.status === 'cancelled') {
+                            addFlowFailure('chat', flowChatResult.reason || 'Envio de mensagens privadas cancelado pelo utilizador; nenhuma mensagem enviada');
+                        } else if (flowChatResult.status === 'none-selected') {
+                            addFlowFailure('chat', flowChatResult.reason || 'Nenhum manager selecionado para envio de mensagem privada');
+                        } else if (flowChatResult.status === 'done' && !(flowChatResult.sent > 0)) {
+                            addFlowFailure('chat', flowChatResult.reason || 'Nenhuma mensagem privada enviada nesta tentativa');
+                        }
+                    }
                     logTiming('postChat');
                 } else if (!postedOk) {
                     flowChatResult = { status: 'guestbook-failed' };
@@ -3119,12 +3429,13 @@
                 await scheduleAutoRun(sport, usedRound);
                 logTiming('total');
             }
-            flowOutcome = 'completed';
+            flowOutcome = flowFailures.length > 0 ? 'partial' : 'completed';
         } catch(e) {
             flowOutcome = 'error';
-            flowError = e.message;
+            addFlowFailure('flow', e.message);
             console.error('ZOE Clash: erro ao gerar/upload imagem:', e.message);
             if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">Erro imagem: ' + e.message + '</span>';
+            void showUploadErrorModal(e.message);
         } finally {
             container.remove();
         }
@@ -3137,8 +3448,7 @@
             if (!flowLogContext) {
                 flowLogContext = { sport: detectCurrentSport(), ourId: null, rivalId: null, autoRun: !!autoRun, pageInfo: null, trigger: autoRun ? 'auto' : 'manual' };
             }
-            const shouldLogFlow = flowLogContext.trigger === 'manual' ||
-                (flowImageGenerated && getClashSettings(flowLogContext.sport).sendDiagnosticLogs);
+            const shouldLogFlow = true;
             if (shouldLogFlow) {
                 const entries = zoeLogBuffer.filter(entry => entry.seq > flowLogStartSeq);
                 void sendClashDiagnosticLog({
@@ -3148,6 +3458,7 @@
                     sport: flowLogContext.sport,
                     ourId: flowLogContext.ourId,
                     rivalId: flowLogContext.rivalId,
+                    fedName: (typeof extractOurFedName === 'function' && flowLogContext.ourId ? extractOurFedName(flowLogContext.ourId) : ''),
                     autoRun: flowLogContext.autoRun,
                     trigger: flowLogContext.trigger || (autoRun ? 'auto' : 'manual'),
                     outcome: flowOutcome,
@@ -3161,7 +3472,11 @@
                         urlStats: flowImageUrls.stats || null
                     },
                     guestbookPosted: flowGuestbookPosted,
+                    guestbookTemplate: flowGuestbookTemplate,
+                    guestbookMessageFinal: flowGuestbookMessage,
                     chat: flowChatResult,
+                    failures: flowFailures,
+                    failureSummary: formatFailureSummary(flowFailures, flowError),
                     error: flowError,
                     durationMs: Date.now() - flowStartedAt,
                     timings: flowTimings,
@@ -3213,7 +3528,7 @@
             testBtn.textContent = '💬';
             const testTarget = getChatTestTarget();
             testBtn.title = 'Teste Chat (temporário) — envia "Teste Chat" para ' + testTarget.name + ' (uid ' + testTarget.uid + ')';
-            testBtn.style.cssText = 'cursor:pointer;font-size:16px;margin:0 3px;filter:grayscale(100%);transition:filter 0.2s';
+            testBtn.style.cssText = 'cursor:pointer;font-size:16px;margin:0 3px;filter:grayscale(100%);transition:filter 0.2s;display:none';
             testBtn.onmouseenter = () => { testBtn.style.filter = 'none'; };
             testBtn.onmouseleave = () => { testBtn.style.filter = 'grayscale(100%)'; };
             testBtn.onclick = (e) => { e.stopPropagation(); runSingleChatTest(); };
@@ -3221,7 +3536,8 @@
             btnRow.style.cssText = 'text-align:center;margin-top:2px';
             btnRow.appendChild(icon);
             btnRow.appendChild(gear);
-            btnRow.appendChild(testBtn);
+            // testBtn ocultado — não estamos a utilizar o chat test no momento
+            // btnRow.appendChild(testBtn);
             const firstBr = deadline.querySelector('br');
             if (firstBr) {
                 firstBr.after(btnRow);
@@ -3432,19 +3748,20 @@ logTiming('Imagem gerada');
             html += '<label style="display:flex;align-items:center;padding:4px 8px;cursor:pointer;font-size:12px;color:#eee"><input type="checkbox" class="zoe-cfg-col-cb" value="' + c.key + '" ' + checked + ' style="margin-right:6px">' + c.label + '</label>';
         });
         html += '</div></div></div>';
-        html += '<label id="zoe-cfg-ask-label" style="display:flex;align-items:center;gap:6px;font-size:12px;color:#eee;cursor:pointer;white-space:nowrap"><input type="checkbox" id="zoe-cfg-askBeforePost"' + (s.askBeforePost ? ' checked' : '') + ' style="cursor:pointer"> ' + t('askBefore') + '</label></div>';
+        html += '<label id="zoe-cfg-ask-label" style="display:flex;align-items:center;gap:6px;font-weight:bold;color:#eee;cursor:pointer;white-space:nowrap"><input type="checkbox" id="zoe-cfg-askBeforePost"' + (s.askBeforePost ? ' checked' : '') + ' style="cursor:pointer"> ' + t('askBefore') + '</label></div>';
 
         const escapedTemplate = (s.guestbookTemplate || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         html += '<div style="display:flex;align-items:center;gap:16px;margin-bottom:12px;position:relative">';
-        html += '<div><span id="zoe-cfg-guestbook-label" style="font-weight:bold;margin-bottom:6px;color:' + accent + ';cursor:pointer;display:inline-block;text-decoration:underline dotted;text-underline-offset:3px">' + t('message') + '</span>';
+        html += '<div style="position:relative"><span id="zoe-cfg-guestbook-label" style="font-weight:bold;color:' + accent + ';cursor:pointer;display:flex;align-items:center;text-decoration:underline dotted;text-underline-offset:3px">' + t('message') + '</span>';
+        html += '<div id="zoe-cfg-guestbook-tooltip" style="display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:2;background:#16213e;border:1px solid ' + accent + ';border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.4;color:#ddd;width:240px;box-sizing:border-box;word-wrap:break-word;white-space:normal;box-shadow:0 2px 12px rgba(0,0,0,0.6)">' + t('guestbookTooltip') + '</div>';
         html += '<textarea id="zoe-cfg-guestbookTemplate" style="display:none">' + escapedTemplate + '</textarea></div>';
         const escapedChat = (s.chatTemplate || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        html += '<div style="position:relative"><label id="zoe-cfg-chat-label" style="display:flex;align-items:center;gap:6px;font-size:12px;color:' + accent + ';cursor:pointer;white-space:nowrap;font-weight:bold;text-decoration:underline dotted;text-underline-offset:3px">' + t('chat') + '<input type="checkbox" id="zoe-cfg-chatToManagers"' + (s.chatToManagers ? ' checked' : '') + ' style="cursor:pointer;width:16px;height:16px;flex-shrink:0"></label>';
+        html += '<div style="position:relative"><label id="zoe-cfg-chat-label" style="display:flex;align-items:center;gap:6px;color:' + accent + ';cursor:pointer;white-space:nowrap;font-weight:bold;text-decoration:underline dotted;text-underline-offset:3px">' + t('chat') + '<input type="checkbox" id="zoe-cfg-chatToManagers"' + (s.chatToManagers ? ' checked' : '') + ' style="cursor:pointer;width:16px;height:16px;flex-shrink:0"></label>';
         html += '<textarea id="zoe-cfg-chatTemplate" style="display:none">' + escapedChat + '</textarea>';
-        html += '<div id="zoe-cfg-chat-tooltip" style="display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:2;background:#16213e;border:1px solid ' + accent + ';border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.4;color:#ddd;width:240px;box-shadow:0 2px 12px rgba(0,0,0,0.6)">' + t('chatTooltip') + '</div></div>';
+        html += '<div id="zoe-cfg-chat-tooltip" style="display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:2;background:#16213e;border:1px solid ' + accent + ';border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.4;color:#ddd;width:240px;box-sizing:border-box;word-wrap:break-word;white-space:normal;box-shadow:0 2px 12px rgba(0,0,0,0.6)">' + t('chatTooltip') + '</div></div>';
         html += '</div>';
                 const flagCn = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 12" width="16" height="12"><rect width="16" height="12" fill="#de2910"/><g fill="#ffde00"><polygon points="2,1 2.5,2.5 1,2 2.5,1.5"/><polygon points="5,0 5.3,1 4,0.6"/><polygon points="6,1.5 6.3,2.5 5,2.1"/><polygon points="6,3.5 6.3,4.5 5,4.1"/><polygon points="5,5 5.3,6 4,5.6"/></g></svg>';
-        html += '<div id="zoe-cn-flag-row" style="position:relative;display:flex;align-items:center;gap:10px;margin-bottom:12px"><label id="zoe-cn-flag-label" style="display:flex;align-items:center;gap:6px;font-size:12px;color:#eee;cursor:pointer;white-space:nowrap"><input type="checkbox" id="zoe-cfg-autoChineseSwitch"' + (s.autoChineseSwitch ? ' checked' : '') + ' style="cursor:pointer"> ' + flagCn + ' <span style="color:#f44336;font-size:16px;font-weight:bold;line-height:1">✖</span></label><div style="display:flex;align-items:center;gap:4px"><span style="font-size:11px;color:#ccc">' + t('sendMessageTo') + '</span><select id="zoe-cfg-boardType" style="padding:3px;border:1px solid #555;border-radius:4px;background:#16213e;color:#eee;font-size:11px;width:auto"><option value="none"' + (s.boardType === 'none' ? ' selected' : '') + '>' + t('none') + '</option><option value="open"' + (s.boardType === 'open' ? ' selected' : '') + '>' + t('open') + '</option><option value="federation"' + (s.boardType === 'federation' ? ' selected' : '') + '>' + t('federationMembers') + '</option><option value="team"' + (s.boardType === 'team' ? ' selected' : '') + '>' + t('firstTeamMembers') + '</option></select></div></div>';
+        html += '<div id="zoe-cn-flag-row" style="position:relative;display:flex;align-items:center;gap:10px;margin-bottom:12px"><label id="zoe-cn-flag-label" style="display:flex;align-items:center;gap:6px;font-size:12px;color:#eee;cursor:pointer;white-space:nowrap"><input type="checkbox" id="zoe-cfg-autoChineseSwitch"' + (s.autoChineseSwitch ? ' checked' : '') + ' style="cursor:pointer"> ' + flagCn + ' <span style="color:#f44336;font-size:16px;font-weight:bold;line-height:1">✖</span></label><div style="display:flex;align-items:center;gap:4px"><span style="font-weight:bold;color:#ccc">' + t('sendMessageTo') + '</span><select id="zoe-cfg-boardType" style="padding:3px;border:1px solid #555;border-radius:4px;background:#16213e;color:#eee;font-size:11px;width:auto"><option value="none"' + (s.boardType === 'none' ? ' selected' : '') + '>' + t('none') + '</option><option value="open"' + (s.boardType === 'open' ? ' selected' : '') + '>' + t('open') + '</option><option value="federation"' + (s.boardType === 'federation' ? ' selected' : '') + '>' + t('federationMembers') + '</option><option value="team"' + (s.boardType === 'team' ? ' selected' : '') + '>' + t('firstTeamMembers') + '</option></select></div></div>';
         const showWarn = s.guestbookTemplate && s.guestbookTemplate.trim() && !/\*image\*/.test(s.guestbookTemplate) && !/\*image_stats\*/.test(s.guestbookTemplate);
         html += '<div id="zoe-cfg-no-image-warn" style="display:' + (showWarn ? 'block' : 'none') + ';margin-bottom:12px;padding:6px 8px;background:#3a1a1a;border:1px solid #f44336;border-radius:4px;color:#f44336;font-size:11px">' + t('noImageWarning') + '</div>';
         html += '</div>';
@@ -3497,18 +3814,19 @@ logTiming('Imagem gerada');
         });
         html += '</select></div>';
 
-        html += '<div style="display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin-bottom:12px;white-space:nowrap"><span style="font-weight:bold;color:#ccc">' + t('auto') + '</span><input type="checkbox" id="zoe-cfg-autoRun"' + (s.autoRun ? ' checked' : '') + ' style="cursor:pointer;width:16px;height:16px;flex-shrink:0">';
+        html += '<div style="display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin-bottom:12px;white-space:nowrap"><div style="position:relative"><span id="zoe-cfg-autoRun-label" style="font-weight:bold;color:#ccc">' + t('auto') + '</span><div id="zoe-cfg-autoRun-tooltip" style="display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:2;background:#16213e;border:1px solid ' + accent + ';border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.4;color:#ddd;width:240px;box-sizing:border-box;word-wrap:break-word;white-space:normal;box-shadow:0 2px 12px rgba(0,0,0,0.6)">' + t('autoRunTooltip') + '</div></div>';
+        html += '<input type="checkbox" id="zoe-cfg-autoRun"' + (s.autoRun ? ' checked' : '') + ' style="cursor:pointer;width:16px;height:16px;flex-shrink:0">';
         html += '<span style="font-size:11px;color:#888;margin-left:4px">' + t('run') + '</span> <input type="text" id="zoe-cfg-autoRunBefore" value="' + s.autoRunBefore + '" style="width:30px;padding:4px 4px;border:1px solid #555;border-radius:4px;background:#16213e;color:#eee;font-size:12px;text-align:center;outline:none">';
         html += ' <span style="font-size:11px;color:#888">' + t('hoursBeforeNextRound') + '</span>';
         html += '</div>';
 
-        html += '<div style="display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin-bottom:12px;white-space:nowrap"><span id="zoe-cfg-autoMsg-label" style="font-weight:bold;color:' + accent + ';cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">' + t('autoMessage') + '</span><input type="checkbox" id="zoe-cfg-autoMessage"' + (s.autoMessage ? ' checked' : '') + ' style="cursor:pointer;width:16px;height:16px;flex-shrink:0">';
+        html += '<div style="display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin-bottom:12px;white-space:nowrap"><div style="position:relative"><span id="zoe-cfg-autoMsg-label" style="font-weight:bold;color:' + accent + ';cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">' + t('autoMessage') + '</span><div id="zoe-cfg-autoMsg-tooltip" style="display:none;position:absolute;bottom:100%;left:0;margin-bottom:4px;z-index:2;background:#16213e;border:1px solid ' + accent + ';border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.4;color:#ddd;width:240px;box-sizing:border-box;word-wrap:break-word;white-space:normal;box-shadow:0 2px 12px rgba(0,0,0,0.6)">' + t('autoMessageTooltip') + '</div></div>';
+        html += '<input type="checkbox" id="zoe-cfg-autoMessage"' + (s.autoMessage ? ' checked' : '') + ' style="cursor:pointer;width:16px;height:16px;flex-shrink:0">';
         html += '<span style="font-size:11px;color:#888;margin-left:4px">' + t('run') + '</span> <input type="text" id="zoe-cfg-autoMessageBefore" value="' + s.autoMessageBefore + '" style="width:30px;padding:4px 4px;border:1px solid #555;border-radius:4px;background:#16213e;color:#eee;font-size:12px;text-align:center;outline:none">';
         html += ' <span style="font-size:11px;color:#888">' + t('hoursBeforeNextRound') + '</span>';
         html += '<textarea id="zoe-cfg-autoMessageTemplate" style="display:none">' + (s.autoMessageTemplate || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '</textarea>';
         html += '</div>';
 
-        html += '<label id="zoe-cfg-sendLogs-label" title="' + t('sendDiagnosticLogsTooltip') + '" style="display:flex;align-items:center;gap:6px;margin-bottom:12px;font-size:12px;color:#eee;cursor:pointer;white-space:nowrap"><input type="checkbox" id="zoe-cfg-sendDiagnosticLogs"' + (s.sendDiagnosticLogs ? ' checked' : '') + ' style="cursor:pointer;width:16px;height:16px;flex-shrink:0">' + t('sendDiagnosticLogs') + '</label>';
 
         html += '<div style="display:flex;justify-content:flex-end;align-items:center;gap:12px"><a href="https://www.managerzone.com/?p=profile&uid=6921358&sport=soccer" target="_blank" id="zoe-cfg-sugestao-link" style="color:#f44336;font-size:12px;text-decoration:none;cursor:pointer;margin-right:auto">' + t('suggestions') + '</a><button id="zoe-cfg-version-history" style="background:#555;color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:12px">' + t('versionHistory') + '</button><button id="zoe-cfg-check-updates" style="background:#555;color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:12px">' + t('checkUpdates') + '</button><button id="zoe-clash-cfg-save" style="background:' + accent + ';color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:12px">' + t('save') + '</button></div>';
 
@@ -3669,6 +3987,33 @@ logTiming('Imagem gerada');
         if (chatLabel && chatTooltip) {
             chatLabel.onmouseenter = () => { chatTooltip.style.display = 'block'; };
             chatLabel.onmouseleave = () => { chatTooltip.style.display = 'none'; };
+            chatTooltip.onmouseenter = () => { chatTooltip.style.display = 'block'; };
+            chatTooltip.onmouseleave = () => { chatTooltip.style.display = 'none'; };
+        }
+        // Tooltips para as outras labels (igual ao chat)
+        const guestbookLabel = panel.querySelector('#zoe-cfg-guestbook-label');
+        const guestbookTooltip = panel.querySelector('#zoe-cfg-guestbook-tooltip');
+        if (guestbookLabel && guestbookTooltip) {
+            guestbookLabel.onmouseenter = () => { guestbookTooltip.style.display = 'block'; };
+            guestbookLabel.onmouseleave = () => { guestbookTooltip.style.display = 'none'; };
+            guestbookTooltip.onmouseenter = () => { guestbookTooltip.style.display = 'block'; };
+            guestbookTooltip.onmouseleave = () => { guestbookTooltip.style.display = 'none'; };
+        }
+        const autoRunLabel = panel.querySelector('#zoe-cfg-autoRun-label');
+        const autoRunTooltip = panel.querySelector('#zoe-cfg-autoRun-tooltip');
+        if (autoRunLabel && autoRunTooltip) {
+            autoRunLabel.onmouseenter = () => { autoRunTooltip.style.display = 'block'; };
+            autoRunLabel.onmouseleave = () => { autoRunTooltip.style.display = 'none'; };
+            autoRunTooltip.onmouseenter = () => { autoRunTooltip.style.display = 'block'; };
+            autoRunTooltip.onmouseleave = () => { autoRunTooltip.style.display = 'none'; };
+        }
+        const autoMsgLabel = panel.querySelector('#zoe-cfg-autoMsg-label');
+        const autoMsgTooltip = panel.querySelector('#zoe-cfg-autoMsg-tooltip');
+        if (autoMsgLabel && autoMsgTooltip) {
+            autoMsgLabel.onmouseenter = () => { autoMsgTooltip.style.display = 'block'; };
+            autoMsgLabel.onmouseleave = () => { autoMsgTooltip.style.display = 'none'; };
+            autoMsgTooltip.onmouseenter = () => { autoMsgTooltip.style.display = 'block'; };
+            autoMsgTooltip.onmouseleave = () => { autoMsgTooltip.style.display = 'none'; };
         }
         if (chatLabel) chatLabel.onclick = (e) => {
             const cb = panel.querySelector('#zoe-cfg-chatToManagers');
@@ -3823,9 +4168,8 @@ logTiming('Imagem gerada');
                 autoMessageBefore: Math.min(Math.max(parseInt(panel.querySelector('#zoe-cfg-autoMessageBefore').value, 10) || 24, 12), 48),
                 autoMessageTemplate: panel.querySelector('#zoe-cfg-autoMessageTemplate').value,
                 chatToManagers: panel.querySelector('#zoe-cfg-chatToManagers').checked,
-                chatTemplate: panel.querySelector('#zoe-cfg-chatTemplate').value,
-                sendDiagnosticLogs: panel.querySelector('#zoe-cfg-sendDiagnosticLogs').checked
-            };
+                chatTemplate: panel.querySelector('#zoe-cfg-chatTemplate').value
+                };
             saveClashConfig(sport, newCfg);
             console.log('ZOE Clash config guardada (' + sport + '):', JSON.stringify(newCfg));
             const warnEl = panel.querySelector('#zoe-cfg-no-image-warn');
@@ -3875,6 +4219,13 @@ logTiming('Imagem gerada');
         const skipKey = 'zoe_skip_round_' + (sport || 'hockey');
         GM_setValue(skipKey, 'null');
         console.log('ZOE: skipRound limpo para', skipKey);
+    };
+
+    // Permite republicar a mesma jornada depois de apagar o post manualmente.
+    window.clearZoePostedRound = function(sport) {
+        const key = 'zoe_posted_round_' + (sport || 'soccer');
+        GM_setValue(key, 'null');
+        console.log('ZOE: estado de jornada publicada limpo para', key);
     };
 
     // Expor GM_setValue globalmente para debugging via console
@@ -3994,22 +4345,47 @@ logTiming('Imagem gerada');
                 const pageSeasonMatch = html.match(/[ÉE]poca\s+([\d.]+)/i);
                 if (pageSeasonMatch) season = pageSeasonMatch[1];
             }
+            console.log('ZOE AutoRun: [DEBUG] a procurar divisão no HTML da federação');
             const pageDivMatch = html.match(/title=["'][^"']*ivis[^"']*\s+([\d.]+)["']/i);
             if (pageDivMatch) {
                 division = pageDivMatch[1];
-                console.log('ZOE AutoRun: divisão extraída do título da página:', division);
+                console.log('ZOE AutoRun: divisão extraída do título da página (após ivis):', division);
+            }
+            // Also try: number BEFORE "ivis" (e.g., "1.1º Divisão")
+            if (!division) {
+                const titleDivMatch = html.match(/title=["']([^"']*[\d.]+[ªº°]?[^"']*ivis[^"']*)["']/i);
+                if (titleDivMatch) {
+                    const numMatch = titleDivMatch[1].match(/([\d.]+)/);
+                    if (numMatch) { division = numMatch[1]; console.log('ZOE AutoRun: divisão extraída do título da página (antes de ivis):', division); }
+                }
+            }
+            // FIX: If no number found in title, extract the full title text
+            if (!division) {
+                const fullTitleMatch = html.match(/title=["']([^"']*ivis[^"']*)["']/i);
+                if (fullTitleMatch) {
+                    division = fullTitleMatch[1].trim();
+                    console.log('ZOE AutoRun: divisão extraída do título da página (nome completo):', division);
+                }
             }
             if (!division) {
                 console.log('ZOE AutoRun: title="Division" não encontrado no HTML da federação, tentando DOM atual');
                 const domDivLink = document.querySelector('.top-pane__season a[title*="ivis"]');
                 if (domDivLink) {
-                    const domDivMatch = domDivLink.title.match(/([\d.]+)\s*$/);
-                    if (domDivMatch) { division = domDivMatch[1]; console.log('ZOE AutoRun: divisão extraída do DOM atual:', division); }
+                    const domDivTitle = domDivLink.getAttribute('title') || domDivLink.textContent || '';
+                    console.log('ZOE AutoRun: [DEBUG] DOM divLink title =', JSON.stringify(domDivTitle));
+                    const domDivMatch = domDivTitle.match(/([\d.]+)\s*$/);
+                    if (domDivMatch) { division = domDivMatch[1]; console.log('ZOE AutoRun: divisão extraída do DOM atual (fim):', division); }
+                    if (!division) {
+                        const domDivMatchPre = domDivTitle.match(/([\d.]+)/);
+                        if (domDivMatchPre) { division = domDivMatchPre[1]; console.log('ZOE AutoRun: divisão extraída do DOM atual (início):', division); }
+                    }
+                    // FIX: If no number found, use full title text (e.g., "Elite Division")
+                    if (!division) { division = domDivTitle.trim(); console.log('ZOE AutoRun: divisão extraída do DOM atual (nome completo):', division); }
                 }
             }
             if (!division) {
                 const divMatch = scheduleAjaxUrl.match(/level=(\d+)&div=(\d+)/);
-                if (divMatch) division = divMatch[1] + '.' + divMatch[2];
+                if (divMatch) division = (Number(divMatch[1]) - 1) + '.' + divMatch[2];
             }
 
             // URL sem level/div (ex.: hóquei): reconstruir a partir da divisão e validar que o calendário contém a nossa fed
@@ -4018,7 +4394,7 @@ logTiming('Imagem gerada');
                 const divParts = division.split('.').map(n => parseInt(n, 10));
                 if (divParts.length === 2 && !isNaN(divParts[0]) && !isNaN(divParts[1]) && divParts[1] >= 1) {
                     // divisão "X.Y" ↔ level=(X+1)&div=Y; testar também X e X-1
-                    const candidates = [...new Set([divParts[0] + 1, divParts[0], divParts[0] - 1])].filter(l => l >= 1);
+                    const candidates = [...new Set([divParts[0], divParts[0] + 1, divParts[0] - 1])].filter(l => l >= 1);
                     for (const lev of candidates) {
                         const candidateUrl = 'https://www.managerzone.com/ajax.php?p=federations&sub=schedule&level=' + lev + '&div=' + divParts[1] + '&sport=' + sport;
                         console.log('ZOE AutoRun: calendário sem fid=' + ourFedId + ', a tentar URL alternativo:', candidateUrl);
@@ -4169,9 +4545,15 @@ logTiming('Imagem gerada');
                     const divisionLink = seasonPane?.querySelector('a[title*="ivis"], a[title*="ivisão"], a[title*="ivisión"], a[title*="ivision"]');
                     if (divisionLink) {
                         const titleText = divisionLink.getAttribute('title') || divisionLink.textContent || '';
+                        console.log('ZOE AutoRun: [DEBUG] Clash page divLink titleText =', JSON.stringify(titleText));
                         const divNumMatch = titleText.match(/([\d.]+)\s*$/);
                         if (divNumMatch) division = divNumMatch[1];
-                        else division = titleText.trim();
+                        else {
+                            // Try number at beginning (e.g., '1.1º Divisão')
+                            var preNumMatch = titleText.match(/([\d.]+)/);
+                            if (preNumMatch) division = preNumMatch[1];
+                            else division = titleText.trim();
+                        }
                         console.log('ZOE AutoRun: divisão extraída da página Clash =', division);
                     }
                 }
@@ -4199,6 +4581,7 @@ logTiming('Imagem gerada');
             }
 
             const result = { round: next.round, ts: next.ts, season, division, lev: ajaxLevel, dvi: ajaxDiv, rivalId, cid, rivalName, allRounds: rounds, _timestamp: Date.now() };
+            console.log('ZOE AutoRun: [DEBUG] round =', next.round, '| division =', JSON.stringify(division), '| season =', JSON.stringify(season), '| lev =', ajaxLevel, '| dvi =', ajaxDiv);
             console.log('ZOE AutoRun: dados da jornada:', result);
             GM_setValue(cacheKey, JSON.stringify(result));
             console.log('ZOE AutoRun: calendário guardado em cache');
@@ -4372,27 +4755,59 @@ logTiming('Imagem gerada');
 
     // --- Auto-Mensagem (independente do AutoRun) ---
 
-    function getAutoMsgSentState(sport) {
+    function normalizeRoundState_(roundInfo) {
+        if (roundInfo && typeof roundInfo === 'object') {
+            return {
+                round: roundInfo.round,
+                season: roundInfo.season || '',
+                division: roundInfo.division || '',
+                ts: roundInfo.ts || 0
+            };
+        }
+        return { round: roundInfo, season: '', division: '', ts: 0 };
+    }
+    function roundStateMatches_(state, roundInfo) {
+        const info = normalizeRoundState_(roundInfo);
+        if (!state || state.round !== info.round) return false;
+        const hasSeason = state.season !== undefined && state.season !== null && String(state.season) !== '';
+        const hasDivision = state.division !== undefined && state.division !== null && String(state.division) !== '';
+        if (hasSeason && info.season && String(state.season) !== String(info.season)) return false;
+        // Division can change on MZ site without the round changing — warn but don't fail
+        if (hasDivision && info.division && String(state.division) !== String(info.division)) {
+            console.log('ZOE AutoMsg: divisão mudou de "' + state.division + '" para "' + info.division + '" na jornada #' + state.round + ', mas considerando como mesma jornada');
+        }
+        if (state.roundTs !== undefined && info.ts && Number(state.roundTs) !== Number(info.ts)) {
+            console.log('ZOE AutoMsg: roundTs mudou de "' + state.roundTs + '" para "' + info.ts + '" na jornada #' + state.round + ', mas considerando como mesma jornada');
+        }
+        if (!hasSeason && !hasDivision && state.roundTs === undefined) {
+            const stateTs = Number(state.ts || 0);
+            if (!stateTs || Date.now() - stateTs > 7 * 86400000) return false;
+        }
+        return true;
+    }
+    function getAutoMsgSentState(sport, roundInfo) {
         try {
             const raw = GM_getValue('zoe_automessage_sent_' + sport, 'null');
             const v = JSON.parse(raw);
-            return v && typeof v === 'object' && v.round !== undefined ? { round: v.round, ts: v.ts || 0 } : null;
+            return roundStateMatches_(v, roundInfo) ? v : null;
         } catch(e) { return null; }
     }
-    function saveAutoMsgSentState(sport, round) {
-        GM_setValue('zoe_automessage_sent_' + sport, JSON.stringify({ round: round, ts: Date.now() }));
+    function saveAutoMsgSentState(sport, roundInfo) {
+        const info = normalizeRoundState_(roundInfo);
+        GM_setValue('zoe_automessage_sent_' + sport, JSON.stringify({ round: info.round, season: info.season, division: info.division, roundTs: info.ts, ts: Date.now() }));
     }
-    function getAutoMsgSentManagers(sport, round) {
+    function getAutoMsgSentManagers(sport, roundInfo) {
         try {
             const raw = GM_getValue('zoe_automessage_sentmanagers_' + sport, 'null');
             const v = JSON.parse(raw);
-            return v && v.round === round && Array.isArray(v.uids) ? v.uids : [];
+            return roundStateMatches_(v, roundInfo) && Array.isArray(v.uids) ? v.uids : [];
         } catch(e) { return []; }
     }
-    function markAutoMsgManagerSent(sport, round, uid) {
-        const uids = getAutoMsgSentManagers(sport, round);
+    function markAutoMsgManagerSent(sport, roundInfo, uid) {
+        const info = normalizeRoundState_(roundInfo);
+        const uids = getAutoMsgSentManagers(sport, roundInfo);
         if (uids.indexOf(uid) < 0) uids.push(uid);
-        GM_setValue('zoe_automessage_sentmanagers_' + sport, JSON.stringify({ round: round, uids: uids }));
+        GM_setValue('zoe_automessage_sentmanagers_' + sport, JSON.stringify({ round: info.round, season: info.season, division: info.division, roundTs: info.ts, uids: uids }));
     }
     function getAutoMsgSkipRound(sport) {
         try {
@@ -4433,27 +4848,29 @@ logTiming('Imagem gerada');
 
     // --- Estado do Chat (mensagens por manager, independente da Auto-Mensagem) ---
 
-    function getChatSentState(sport) {
+    function getChatSentState(sport, roundInfo) {
         try {
             const raw = GM_getValue('zoe_chat_sent_' + sport, 'null');
             const v = JSON.parse(raw);
-            return v && typeof v === 'object' && v.round !== undefined ? { round: v.round, ts: v.ts || 0 } : null;
+            return roundStateMatches_(v, roundInfo) ? v : null;
         } catch(e) { return null; }
     }
-    function saveChatSentState(sport, round) {
-        GM_setValue('zoe_chat_sent_' + sport, JSON.stringify({ round: round, ts: Date.now() }));
+    function saveChatSentState(sport, roundInfo) {
+        const info = normalizeRoundState_(roundInfo);
+        GM_setValue('zoe_chat_sent_' + sport, JSON.stringify({ round: info.round, season: info.season, division: info.division, roundTs: info.ts, ts: Date.now() }));
     }
-    function getChatSentManagers(sport, round) {
+    function getChatSentManagers(sport, roundInfo) {
         try {
             const raw = GM_getValue('zoe_chat_sentmanagers_' + sport, 'null');
             const v = JSON.parse(raw);
-            return v && v.round === round && Array.isArray(v.uids) ? v.uids : [];
+            return roundStateMatches_(v, roundInfo) && Array.isArray(v.uids) ? v.uids : [];
         } catch(e) { return []; }
     }
-    function markChatManagerSent(sport, round, uid) {
-        const uids = getChatSentManagers(sport, round);
+    function markChatManagerSent(sport, roundInfo, uid) {
+        const info = normalizeRoundState_(roundInfo);
+        const uids = getChatSentManagers(sport, roundInfo);
         if (uids.indexOf(uid) < 0) uids.push(uid);
-        GM_setValue('zoe_chat_sentmanagers_' + sport, JSON.stringify({ round: round, uids: uids }));
+        GM_setValue('zoe_chat_sentmanagers_' + sport, JSON.stringify({ round: info.round, season: info.season, division: info.division, roundTs: info.ts, uids: uids }));
     }
     // exclusões de managers do Chat (uid -> motivo), persistidas entre jornadas
     function getChatExclusions(sport) {
@@ -4720,7 +5137,15 @@ logTiming('Imagem gerada');
         return members;
     }
 
-    async function fetchClashMissingManagers(sport, nextRound) {
+    async function fetchClashMissingManagers(sport, nextRound, failureCtx) {
+        const failure = failureCtx || null;
+        const fail = (stage, reason) => {
+            if (failure) {
+                failure.stage = stage;
+                failure.reason = String(reason || 'Falha desconhecida');
+            }
+            return null;
+        };
         let ids = deriveClashFedIds(nextRound);
         let ourId = ids.ourId, rivalId = ids.rivalId, cid = ids.cid;
         let currentOurHtml = null;
@@ -4741,7 +5166,7 @@ logTiming('Imagem gerada');
                 console.log('ZOE AutoMsg: IDs deteção do Clash — ourId=' + ourId + ', rivalId=' + rivalId + (cid ? ', cid=' + cid : ''));
         if (!ourId || !rivalId) {
             console.warn('ZOE AutoMsg: sem IDs suficientes para detetar na página do Clash (ourId=' + ourId + ', rivalId=' + rivalId + ')');
-            return null;
+            return fail('ids', 'IDs do Clash insuficientes (ourId=' + (ourId || '?') + ', rivalId=' + (rivalId || '?') + ')');
         }
         // Buscar os nossos membros da página da federação (?p=federations),
         // que contém a tabela #federation_clash_members_list com uid, nome, equipa, isMain.
@@ -4783,7 +5208,7 @@ logTiming('Imagem gerada');
             let fedSnippet = '';
             try { fedSnippet = (fedHtml || '').replace(/\s+/g, ' ').slice(0, 1000); } catch(e) {}
             console.warn('ZOE AutoMsg: snippet ?p=federations: ' + fedSnippet);
-            return null;
+            return fail('members', 'Nenhum membro encontrado na federação/Clash (resposta federação: ' + (fedHtml ? fedHtml.length : 0) + ' bytes)');
         }
         // Buscar o HTML do Clash para verificar quem já jogou
         let clashHtml = currentOurHtml;
@@ -4792,7 +5217,7 @@ logTiming('Imagem gerada');
         }
         if (!clashHtml) {
             console.warn('ZOE AutoMsg: não foi possível carregar a página do Clash');
-            return null;
+            return fail('clash-page', 'Não foi possível carregar a página do Clash');
         }
         const playedCounts = parseClashViewPlayedCounts(clashHtml);
         console.log('ZOE AutoMsg: membros →', ourMembers.map(m => m.name + ' (' + m.team + ')' + (m.isMain ? ' [MAIN]' : '')));
@@ -5119,6 +5544,14 @@ logTiming('Imagem gerada');
 
     async function sendPrivateMessage(sport, receiverName, receiverUid, body, debugCtx) {
         const dbg = debugCtx || {};
+        const failure = dbg.failure || null;
+        const fail = (stage, reason) => {
+            if (failure) {
+                failure.stage = stage;
+                failure.reason = String(reason || 'Falha desconhecida');
+            }
+            return false;
+        };
         const tag = 'ZOE AutoMsg' + (dbg.runId ? '[' + dbg.runId + (dbg.index ? ' ' + dbg.index + '/' + dbg.total : '') + ']' : '') + ':';
         const t0 = Date.now();
         const frame = getMsgFrame();
@@ -5170,7 +5603,7 @@ logTiming('Imagem gerada');
         }, 15000, 300, tag + ' campo Login', uid);
         if (profileLogin && profileLogin.toLowerCase() !== String(receiverName || '').trim().toLowerCase()) {
             console.error(tag, 'PERFIL ERRADO | abriu para "' + profileLogin + '", esperava-se "' + receiverName + '" (uid ' + uid + ') | ' + zoeChatFrameState(frame, uid));
-            return false;
+            return fail('profile', 'Perfil abriu para "' + profileLogin + '" em vez de "' + receiverName + '"');
         }
         if (profileLogin) {
             console.log(tag, 'login do perfil confirmado = ' + profileLogin + ' (match com *user*)');
@@ -5215,13 +5648,13 @@ logTiming('Imagem gerada');
             } catch(e) {}
             console.error(tag, 'LINK DE MENSAGENS NÃO ENCONTRADO | perfil=' + receiverName + ' | uid=' + uid + ' | ' + zoeChatFrameState(frame, uid));
             if (linkSnippet) console.error(tag, 'LINK DE MENSAGENS NÃO ENCONTRADO — links/snippet | perfil=' + receiverName + ' | uid=' + uid + ' | ' + linkSnippet);
-            return false;
+            return fail('messenger-link', 'Link de mensagens não encontrado no perfil');
         }
         const href = link.getAttribute('href') || '';
         console.log(tag, 'link escolhido: ' + String(href).slice(0, 200) + ' | onclick=' + String(link.getAttribute('onclick') || '').slice(0, 160) + ' | outerHTML=' + String(link.outerHTML || '').slice(0, 240));
         if (href.indexOf('uid=' + uid) < 0) {
             console.error(tag, 'PERFIL NÃO CORRESPONDE AO UID | esperado=' + uid + ' | href=' + href + ' | ' + zoeChatFrameState(frame, uid));
-            return false;
+            return fail('profile-uid', 'Link de mensagens não corresponde ao uid ' + uid);
         }
         let initTried = false;
         let initError = '';
@@ -5298,7 +5731,7 @@ logTiming('Imagem gerada');
             } catch(e) {}
             console.error(tag, 'CAIXA DE MENSAGEM NÃO APARECEU | receiver=' + receiverName + ' | uid=' + uid + frameInfo + ' | ' + zoeChatFrameState(frame, uid));
             if (dlgInfo) console.error(tag, 'CAIXA DE MENSAGEM NÃO APARECEU — detalhe | receiver=' + receiverName + ' | uid=' + uid + dlgInfo);
-            return false;
+            return fail('message-input', 'Caixa de mensagem não apareceu');
         }
         input.focus();
         console.log(tag, 'input encontrado | tag=' + input.tagName + ' | class=' + String(input.className || '') + ' | contenteditable=' + String(input.getAttribute('contenteditable')) + ' | rects=' + input.getClientRects().length + ' | textLen=' + String(input.innerText || input.textContent || '').length);
@@ -5337,7 +5770,7 @@ logTiming('Imagem gerada');
                 } catch(e) {}
                 console.error(tag, 'SEND BUTTON NÃO ENCONTRADO | linha=' + (li + 1) + '/' + linesToSend.length + ' | texto="' + line.substring(0, 80) + '" | ' + zoeChatFrameState(frame, uid));
                 if (dlgHtml) console.error(tag, 'SEND BUTTON NÃO ENCONTRADO — dialogHTML | linha=' + (li + 1) + '/' + linesToSend.length + ' | ' + dlgHtml);
-                return false;
+                return fail('send-button', 'Botão de enviar não encontrado na linha ' + (li + 1));
             }
             const first = line.substring(0, 60);
             let btnState = '';
@@ -5385,11 +5818,12 @@ logTiming('Imagem gerada');
                 console.warn(tag, 'LINHA SEM CONFIRMAÇÃO | linha=' + (li + 1) + '/' + linesToSend.length + ' | texto="' + first + '" | ' + zoeChatFrameState(frame, uid));
                 if (lastRows) console.warn(tag, 'LINHA SEM CONFIRMAÇÃO — últimas rows | linha=' + (li + 1) + '/' + linesToSend.length + ' | ' + lastRows);
                 if (dlgText || dlgHtml) console.warn(tag, 'LINHA SEM CONFIRMAÇÃO — conteúdo | linha=' + (li + 1) + '/' + linesToSend.length + ' | dialogText="' + dlgText + '" | dialogHTML=' + dlgHtml);
-                return false;
+                return fail('confirmation', 'Linha ' + (li + 1) + ' não confirmada após envio');
             }
         }
         console.log(tag, 'PM FIM | ' + receiverName + ' — ' + sentCount + '/' + linesToSend.length + ' linhas confirmadas | total=' + (Date.now() - t0) + 'ms');
-        return sentCount === linesToSend.length;
+        if (sentCount === linesToSend.length) return true;
+        return fail('confirmation', 'Apenas ' + sentCount + '/' + linesToSend.length + ' linhas foram confirmadas');
     }
 
     function getSportAccent(sport) {
@@ -5403,6 +5837,11 @@ logTiming('Imagem gerada');
             const beforeSelf = missing.slice();
             if (selfUser) {
                 missing = missing.filter(m => m.name.toLowerCase() !== selfUser.toLowerCase());
+            }
+            if (!missing.length) {
+                console.log('ZOE AutoMsg: confirmação sem managers após excluir o próprio utilizador, sem abrir modal');
+                resolve(false);
+                return;
             }
             console.log('ZOE AutoMsg: confirmação START | sport=' + sport + ' | isChat=' + !!isChat + ' | showDefer=' + !!showDefer + ' | visibility=' + document.visibilityState + ' | selfUser=' + (selfUser || '?') + ' | antes=' + beforeSelf.length + ' | depoisSelf=' + missing.length + ' | removidos=' + JSON.stringify(beforeSelf.filter(m => selfUser && m.name.toLowerCase() === selfUser.toLowerCase()).map(m => m.name)) + ' | managers=' + JSON.stringify(missing.map(m => m.name + '#' + m.uid)));
             const doc = document;
@@ -5495,7 +5934,7 @@ logTiming('Imagem gerada');
                         const rm = doc.createElement('div');
                         rm.style.cssText = 'background:#1a1a2e;border:2px solid #f44336;border-radius:10px;padding:16px 10px;font-family:Arial,sans-serif;color:#eee;font-size:13px;width:85%;max-width:420px;box-shadow:0 4px 24px rgba(0,0,0,0.7)';
                         rm.innerHTML = '<div style="display:flex;align-items:center;margin-bottom:12px;position:relative"><b style="font-size:14px;color:#f44336;width:100%;text-align:center">Motivo da Exclusão</b><span id="zoe-chat-excl-x" style="cursor:pointer;font-size:16px;color:#999;position:absolute;right:0;top:0">&times;</span></div>';
-                        rm.innerHTML += '<div style="margin-bottom:8px;color:#eee">Porque é que <b>' + esc(nameSpan.textContent) + '</b> não deve receber a mensagem do Chat?</div>';
+                        rm.innerHTML += '<div style="margin-bottom:8px;color:#eee">Porque é que <b>' + esc(nameSpan.textContent) + '</b> não deve receber a mensagem privada?</div>';
                         rm.innerHTML += '<textarea id="zoe-chat-excl-reason" style="width:100%;padding:6px;border:1px solid #555;border-radius:4px;background:#16213e;color:#eee;font-size:12px;box-sizing:border-box;resize:vertical;min-height:70px" placeholder="Escreve o motivo..."></textarea>';
                         rm.innerHTML += '<div style="font-size:11px;color:#888;margin-top:4px">Este motivo fica guardado e será mostrado ao passar o rato por cima do manager nas próximas jornadas (o manager fica excluído até o re-ativares).</div>';
                         rm.innerHTML += '<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px"><button id="zoe-chat-excl-cancel" style="background:#555;color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:12px">Cancelar</button><button id="zoe-chat-excl-save" style="background:#f44336;color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:12px">Guardar</button></div>';
@@ -5649,7 +6088,7 @@ logTiming('Imagem gerada');
             body.innerHTML = '<div style="margin-bottom:8px;color:#eee">' + t('missingToPlay') + ' <b>' + members.missing.length + '</b>' + t('missingOf') + '<b>' + members.all.length + '</b> ' + t('missingManagers') + '</div>';
             body.innerHTML += '<div style="background:#16213e;border:1px solid #ffc107;border-radius:6px;padding:8px 10px;max-height:220px;overflow-y:auto">' + members.missing.map(m => '<div style="padding:2px 0"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="zoe-amsg-list-cb" value="' + m.uid + '" checked> ' + esc(m.name) + (m.team ? ' (' + esc(m.team) + ')' : '') + (m.isMain ? ' <span style="color:#ffc107">' + t('mainMember') + '</span>' : '') + '</label></div>').join('') + '</div>';
             body.innerHTML += '<div style="margin-top:6px;color:#888;font-size:11px">' + t('deselectManagers') + '</div>';
-            const sent = getAutoMsgSentState(sport);
+            const sent = getAutoMsgSentState(sport, nextRound);
             const bulkSent = !!(sent && sent.round === nextRound.round);
             const sendBtnColor = sport === 'hockey' ? '#1565c0' : '#2e7d32';
             const sendBtnStyle = bulkSent
@@ -5745,7 +6184,7 @@ logTiming('Imagem gerada');
             }
             return;
         }
-        const sentSt0 = getAutoMsgSentState(sport);
+        const sentSt0 = getAutoMsgSentState(sport, nextRound);
         if (!skipRound && !(sentSt0 && sentSt0.round === nextRound.round)) {
             const skipInfo = getAutoMsgSkipRound(sport);
             if (skipInfo && skipInfo.round === nextRound.round) {
@@ -5769,7 +6208,7 @@ logTiming('Imagem gerada');
         if (triggerMs <= nowMs) {
             if (nextRoundMs > nowMs || (nowMs - nextRoundMs) < 86400000) {
                 console.log('ZOE AutoMsg: janela passou mas jornada ainda relevante, a verificar...');
-                const sentState = getAutoMsgSentState(sport);
+                const sentState = getAutoMsgSentState(sport, nextRound);
                 if (sentState && sentState.round === nextRound.round) {
                     console.log('ZOE AutoMsg: já enviada, reagendar...');
                     await scheduleAutoMessage(sport, sentState.round);
@@ -5829,6 +6268,18 @@ logTiming('Imagem gerada');
         let autoMsgSuccessNames = [];
         let autoMsgFailNames = [];
         let autoMsgPartial = false;
+        let autoMsgFailures = [];
+        let autoMsgModalAppeared = false;
+        let autoMsgDecision = null;
+        let autoMsgEarlyError = false;
+        let autoMsgCurrentManager = null;
+        let autoMsgLastMsg = '';
+        const addAutoMsgFailure = (stage, reason, member) => {
+            const item = { stage: stage, reason: String(reason || 'Falha desconhecida') };
+            if (member) { item.name = member.name; item.uid = member.uid; }
+            autoMsgFailures.push(item);
+            return item;
+        };
         const settings = getClashSettings(sport);
         if (!settings.autoMessage || !(settings.autoMessageTemplate && settings.autoMessageTemplate.trim())) {
             console.log('ZOE AutoMsg: desativado');
@@ -5837,32 +6288,55 @@ logTiming('Imagem gerada');
         }
                 if (fromAuto) {
                         if (!acquireRunLock()) {
-                console.log('ZOE AutoMsg: outro separador está a enviar, a saltar');
+                console.log('ZOE AutoMsg: outro separador está a enviar, a reenviar em 60s');
                 window.__zoeAutoMsgSendInFlight = false;
+                if (window._zoeAutoMsgTimer) clearTimeout(window._zoeAutoMsgTimer);
+                window._zoeAutoMsgTimer = setTimeout(() => { executeAutoMessage(sport, true); }, 60000);
                 return;
             }
             startRunLockHeartbeat();
         }
         try {
             const nextRound = await fetchNextRoundData(sport);
-            if (!nextRound) { console.log('ZOE AutoMsg: sem dados, abortar envio'); return; }
+            if (!nextRound) {
+                console.log('ZOE AutoMsg: sem dados, abortar envio');
+                autoMsgEarlyError = true;
+                addAutoMsgFailure('fetch-round', 'Não foi possível obter os dados da jornada');
+                return;
+            }
             autoMsgRound = nextRound.round;
             autoMsgRivalId = nextRound.rivalId || null;
-            const sent = getAutoMsgSentState(sport);
+            const roundInfo = {
+                round: nextRound.round,
+                season: nextRound.season || '',
+                division: nextRound.division || '',
+                ts: nextRound.ts || 0
+            };
+            const sent = getAutoMsgSentState(sport, roundInfo);
             if (sent && sent.round === nextRound.round) {
                 console.log('ZOE AutoMsg: jornada #' + nextRound.round + ' já enviada, a reagendar...');
                 await scheduleAutoMessage(sport, nextRound.round);
                 return;
             }
-            const members = await fetchClashMissingManagers(sport, nextRound);
+            const fetchFailure = {};
+            const members = await fetchClashMissingManagers(sport, nextRound, fetchFailure);
             if (!members) {
                 console.log('ZOE AutoMsg: lista de membros indisponível, a tentar mais tarde');
+                autoMsgEarlyError = true;
+                addAutoMsgFailure(fetchFailure.stage || 'members', fetchFailure.reason || 'Lista de membros indisponível');
                 await scheduleAutoMessage(sport).catch(function(err) { console.log('ZOE AutoMsg: erro ao reagendar:', err); });
                 return;
             }
             const round = nextRound.round;
-            const alreadySentUids = getAutoMsgSentManagers(sport, round);
+            const alreadySentUids = getAutoMsgSentManagers(sport, roundInfo);
             let missing = members.missing.filter(m => alreadySentUids.indexOf(m.uid) < 0);
+            // excluir o próprio utilizador ANTES de calcular allMissingUids:
+            // caso contrário remaining(2) !== allMissingUids(3) fazia partialSend=true
+            // e a jornada nunca era marcada como enviada (a modal reaparecia sempre)
+            const selfUserAutoMsg = (typeof detectCurrentUser === 'function' && detectCurrentUser()) || '';
+            if (selfUserAutoMsg) {
+                missing = missing.filter(m => m.name.toLowerCase() !== selfUserAutoMsg.toLowerCase());
+            }
             const allMissingUids = missing.map(m => m.uid);
             if (selectedUids && selectedUids.length) {
                 const sel = new Set(selectedUids);
@@ -5880,14 +6354,31 @@ logTiming('Imagem gerada');
                     return;
                 }
                 console.log('ZOE AutoMsg: todos os managers em falta já receberam mensagem nesta jornada');
-                saveAutoMsgSentState(sport, round);
+                saveAutoMsgSentState(sport, roundInfo);
                 await scheduleAutoMessage(sport, round);
                 return;
             }
             const pageInfo = { round: String(round), season: nextRound.season || '', division: nextRound.division || '', rival: nextRound.rivalName || '' };
             autoMsgPageInfo = pageInfo;
             const template = settings.autoMessageTemplate;
+            // Only show modal when tab is active and focused
+            if (!document.hasFocus()) {
+                console.log('ZOE AutoMsg: separador sem foco, a reenviar modal em 60s');
+                if (fromAuto) releaseRunLock();
+                window.__zoeAutoMsgSendInFlight = false;
+                if (window._zoeAutoMsgTimer) clearTimeout(window._zoeAutoMsgTimer);
+                window._zoeAutoMsgTimer = setTimeout(() => { executeAutoMessage(sport, true); }, 60000);
+                window.addEventListener('focus', () => {
+                    if (window._zoeAutoMsgTimer) clearTimeout(window._zoeAutoMsgTimer);
+                    window._zoeAutoMsgTimer = setTimeout(() => { executeAutoMessage(sport, true); }, 2000);
+                }, { once: true });
+                return;
+            }
             const decision = await confirmAutoMessageSend(sport, missing, !!fromAuto);
+            autoMsgModalAppeared = true;
+            autoMsgDecision = decision;
+            const fmtDecision = decision === 'defer' ? 'adiar' : (decision === 'cancel' ? 'cancelar' : (decision === false ? 'fechar' : 'enviar'));
+            console.log('ZOE AutoMsg: modal de confirmação fechado | decisão:', fmtDecision);
             if (decision === 'defer') {
                 console.log('ZOE AutoMsg: adiado 10 minutos, sem enviar');
                 saveAutoMsgDefer(sport, round, Date.now() + 600000);
@@ -5922,7 +6413,7 @@ logTiming('Imagem gerada');
             const partialSend = !!((selectedUids && selectedUids.length) || (confirmUids && confirmUids.length)) && missing.length !== allMissingUids.length;
             autoMsgPartial = partialSend;
             const managerNames = missing.map(m => m.name).join('\n');
-            const sentNow = getAutoMsgSentState(sport);
+            const sentNow = getAutoMsgSentState(sport, roundInfo);
             if (sentNow && sentNow.round === round) {
                 console.log('ZOE AutoMsg: já enviada noutro separador, a reagendar...');
                 await scheduleAutoMessage(sport, round);
@@ -5938,25 +6429,35 @@ logTiming('Imagem gerada');
             autoMsgSuccessNames = [];
             autoMsgFailNames = [];
             for (const m of missing) {
+                autoMsgCurrentManager = m;
                 if (amsgStatusEl) amsgStatusEl.textContent = t('automessageSending') + (autoMsgSentOk + autoMsgFailed + 1) + '/' + totalToSend + t('automessageOf') + m.name + '...';
                 if (!whitelistUids.has(m.uid)) {
                     console.warn('ZOE AutoMsg: ' + m.name + ' não está na lista de membros da federação, a saltar');
                     autoMsgFailed++; autoMsgFailNames.push(m.name);
+                    addAutoMsgFailure('whitelist', 'Manager não está na lista de membros da federação', m);
                     continue;
                 }
-                const sentNow2 = getAutoMsgSentState(sport);
+                const sentNow2 = getAutoMsgSentState(sport, roundInfo);
                 if (sentNow2 && sentNow2.round === round) {
                     console.log('ZOE AutoMsg: jornada já enviada noutro separador, a abortar envio');
                     break;
                 }
-                if (getAutoMsgSentManagers(sport, round).indexOf(m.uid) >= 0) {
+                if (getAutoMsgSentManagers(sport, roundInfo).indexOf(m.uid) >= 0) {
                     console.log('ZOE AutoMsg: ' + m.name + ' já recebeu mensagem noutro separador, a saltar');
                     continue;
                 }
                 const msg = buildGuestbookMessage(template, pageInfo, null, '', [], false, null).replace(/\*managers\*/g, managerNames).replace(/\*name\*/g, m.name);
-                if (!msg || !msg.trim()) { console.warn('ZOE AutoMsg: mensagem vazia para ' + m.name); autoMsgFailed++; autoMsgFailNames.push(m.name); continue; }
-                const ok = await sendPrivateMessage(sport, m.name, m.uid, msg);
-                if (ok) { autoMsgSentOk++; autoMsgSuccessNames.push(m.name); markAutoMsgManagerSent(sport, round, m.uid); } else { autoMsgFailed++; autoMsgFailNames.push(m.name); }
+                autoMsgLastMsg = msg;
+                console.log('ZOE AutoMsg: [CORPO-MENSAGEM] para ' + m.name + ' (bodyLen=' + msg.length + '):\n' + msg);
+                if (!msg || !msg.trim()) {
+                    console.warn('ZOE AutoMsg: mensagem vazia para ' + m.name);
+                    autoMsgFailed++; autoMsgFailNames.push(m.name);
+                    addAutoMsgFailure('template', 'Mensagem vazia após renderização do template', m);
+                    continue;
+                }
+                const sendFailure = {};
+                const ok = await sendPrivateMessage(sport, m.name, m.uid, msg, { failure: sendFailure });
+                if (ok) { autoMsgSentOk++; autoMsgSuccessNames.push(m.name); markAutoMsgManagerSent(sport, roundInfo, m.uid); } else { autoMsgFailed++; autoMsgFailNames.push(m.name); addAutoMsgFailure(sendFailure.stage || 'send', sendFailure.reason || 'sendPrivateMessage devolveu false sem motivo', m); }
                 if (amsgStatusEl) {
                     let txt = t('automessageSent') + autoMsgSentOk + '/' + totalToSend + t('automessageSentCount');
                     if (autoMsgFailed > 0) txt += t('automessageFailed') + autoMsgFailed + t('automessageFailedCount');
@@ -5964,24 +6465,27 @@ logTiming('Imagem gerada');
                 }
                 await new Promise(r => setTimeout(r, 1500));
             }
+            autoMsgCurrentManager = null;
             console.log('ZOE AutoMsg: concluído — enviadas = ' + autoMsgSentOk + ', falhadas = ' + autoMsgFailed);
             showAutoMessageResult(sport, autoMsgSentOk, autoMsgFailed, autoMsgSuccessNames, autoMsgFailNames);
             if (autoMsgFailed === 0 && !partialSend) {
-                saveAutoMsgSentState(sport, round);
+                saveAutoMsgSentState(sport, roundInfo);
             } else {
                 console.log('ZOE AutoMsg: houve falhas ou envio parcial, jornada fica por marcar para poder retentar os que faltam');
             }
             await scheduleAutoMessage(sport, round);
         } catch(e) {
             autoMsgError = e && e.message ? e.message : String(e);
+            addAutoMsgFailure('auto-exception', autoMsgError, autoMsgCurrentManager);
             console.error('ZOE AutoMsg: erro ao enviar:', autoMsgError);
             await scheduleAutoMessage(sport).catch(function(err) { console.log('ZOE AutoMsg: erro ao reagendar:', err); });
         } finally {
             window.__zoeAutoMsgSendInFlight = false;
             if (fromAuto) releaseRunLock();
-            if (autoMsgAttempted || autoMsgError) {
+            if (autoMsgAttempted || autoMsgError || autoMsgEarlyError || autoMsgModalAppeared) {
                 try {
-                    const autoMsgStatus = autoMsgError ? 'error' : ((autoMsgFailed > 0 || autoMsgPartial) ? 'partial' : 'done');
+                    const autoMsgStatus = (autoMsgError || autoMsgEarlyError) ? 'error' : (autoMsgDecision === 'defer') ? 'defered' : (autoMsgDecision === 'cancel' || autoMsgDecision === false) ? 'cancelled' : ((autoMsgAttempted && autoMsgFailed > 0 && autoMsgSentOk === 0) ? 'error' : ((autoMsgFailures.length > 0 || autoMsgFailed > 0 || autoMsgPartial) ? 'partial' : 'done'));
+                    const autoMsgPrimaryError = autoMsgError || (autoMsgFailures[0] ? autoMsgFailures[0].reason : null);
                     const autoMsgEntries = zoeLogBuffer.filter(entry => entry.seq > autoMsgLogStartSeq);
                     void sendClashDiagnosticLog({
                         version: SCRIPT_VERSION,
@@ -5990,6 +6494,7 @@ logTiming('Imagem gerada');
                         sport: sport,
                         ourId: (typeof getOurFedId === 'function' ? getOurFedId() : null),
                         rivalId: autoMsgRivalId,
+                        fedName: extractOurFedName(typeof getOurFedId === 'function' ? getOurFedId() : null),
                         autoRun: !!fromAuto,
                         trigger: fromAuto ? 'auto' : 'manual',
                         outcome: autoMsgStatus,
@@ -6007,12 +6512,19 @@ logTiming('Imagem gerada');
                             failed: autoMsgFailed,
                             successNames: autoMsgSuccessNames,
                             failNames: autoMsgFailNames,
+                            failures: autoMsgFailures,
                             partialSend: autoMsgPartial,
                             fromAuto: !!fromAuto,
                             selectedUids: (selectedUids && selectedUids.length) ? selectedUids : null,
-                            error: autoMsgError
+                            error: autoMsgPrimaryError,
+                            msgBody: autoMsgLastMsg
                         },
-                        error: autoMsgError,
+                        failures: autoMsgFailures,
+                        failureSummary: formatFailureSummary(autoMsgFailures, autoMsgPrimaryError),
+                        error: autoMsgPrimaryError,
+                        modalShown: autoMsgModalAppeared,
+                        decision: autoMsgDecision,
+                        durationMs: Date.now() - autoMsgStartedAt,
                         timings: { autoMessage: Date.now() - autoMsgStartedAt },
                         userAgent: navigator.userAgent,
                         pageUrl: location.href,
@@ -6112,6 +6624,14 @@ logTiming('Imagem gerada');
         const runId = 'chat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
         const log = (msg) => console.log('ZOE Chat[' + runId + ']: ' + msg);
         const warn = (msg) => console.warn('ZOE Chat[' + runId + ']: ' + msg);
+        const failures = [];
+        let currentTarget = null;
+        const addFailure = (stage, reason, member) => {
+            const item = { stage: stage, reason: String(reason || 'Falha desconhecida') };
+            if (member) { item.name = member.name; item.uid = member.uid; }
+            failures.push(item);
+            return item;
+        };
         const settings = getClashSettings(sport);
         log('START | sport=' + sport + ' | pageInfo=' + JSON.stringify(pageInfo || null) + ' | ourId=' + ourId + ' | chatToManagers=' + !!settings.chatToManagers + ' | templateLen=' + String(settings.chatTemplate || '').length + ' | inFlight=' + !!window.__zoeChatSendInFlight + ' | visibility=' + document.visibilityState);
         if (!settings.chatToManagers || !(settings.chatTemplate && settings.chatTemplate.trim())) {
@@ -6128,9 +6648,19 @@ logTiming('Imagem gerada');
             const nextRound = await fetchNextRoundData(sport);
             log('fetchNextRoundData em ' + (Date.now() - tr) + 'ms → ' + (nextRound ? JSON.stringify({ round: nextRound.round, ts: nextRound.ts, season: nextRound.season, division: nextRound.division, rivalId: nextRound.rivalId, rivalName: nextRound.rivalName }) : 'null'));
             const round = pageInfo && pageInfo.round ? parseInt(pageInfo.round, 10) : (nextRound ? nextRound.round : null);
-            if (!round) { warn('sem jornada, abortar envio'); return { status: 'no-round' }; }
-            const sent = getChatSentState(sport);
-            log('round=' + round + ' | sentState=' + JSON.stringify(sent) + ' | alreadySentUids=' + JSON.stringify(getChatSentManagers(sport, round)));
+            if (!round) {
+                warn('sem jornada, abortar envio');
+                addFailure('round', 'Sem jornada para enviar mensagens');
+                return { status: 'no-round', failures: failures };
+            }
+            const roundInfo = {
+                round: round,
+                season: (nextRound && nextRound.season) || (pageInfo && pageInfo.season) || '',
+                division: (nextRound && nextRound.division) || (pageInfo && pageInfo.division) || '',
+                ts: (nextRound && nextRound.ts) || 0
+            };
+            const sent = getChatSentState(sport, roundInfo);
+            log('round=' + round + ' | sentState=' + JSON.stringify(sent) + ' | alreadySentUids=' + JSON.stringify(getChatSentManagers(sport, roundInfo)));
             if (sent && sent.round === round) {
                 log('mensagens já enviadas nesta jornada #' + round + ', sem novo envio');
                 return { status: 'already-sent', round: round };
@@ -6140,10 +6670,19 @@ logTiming('Imagem gerada');
             log('fetchChatTargetManagers em ' + (Date.now() - tm) + 'ms → ' + (members ? members.length : 0) + ' managers' + (members && members.length ? ' | ' + JSON.stringify(members.slice(0, 20).map(m => ({ uid: m.uid, name: m.name, team: m.team, isMain: !!m.isMain }))) : ''));
             if (!members || !members.length) {
                 warn('sem managers detetados, sem envio');
-                return { status: 'no-members' };
+                addFailure('members', 'Sem managers detetados para envio');
+                return { status: 'no-members', failures: failures };
             }
-            const alreadySentUids = getChatSentManagers(sport, round);
-            let targets = members.filter(m => alreadySentUids.indexOf(m.uid) < 0);
+            const selfUser = (typeof detectCurrentUser === 'function' ? detectCurrentUser() : '') || '';
+            const selfKey = selfUser.toLowerCase();
+            const eligibleMembers = selfKey ? members.filter(m => String(m.name || '').toLowerCase() !== selfKey) : members.slice();
+            log('selfUser=' + (selfUser || '?') + ' | eligibleMembers=' + eligibleMembers.length + (eligibleMembers.length !== members.length ? ' | removido o próprio manager' : ''));
+            if (!eligibleMembers.length) {
+                log('sem managers além do próprio utilizador, sem envio');
+                return { status: 'all-sent', round: round, skippedSelf: true };
+            }
+            const alreadySentUids = getChatSentManagers(sport, roundInfo);
+            let targets = eligibleMembers.filter(m => alreadySentUids.indexOf(m.uid) < 0);
             log('targets após alreadySent=' + targets.length + ' | ' + JSON.stringify(targets.map(m => m.name + '#' + m.uid)));
             if (!targets.length) {
                 log('todos os managers já receberam a mensagem nesta jornada');
@@ -6154,7 +6693,7 @@ logTiming('Imagem gerada');
             log('confirmAutoMessageSend em ' + (Date.now() - tc) + 'ms → ' + JSON.stringify(decision));
             if (decision === 'defer' || decision === 'cancel' || !decision) {
                 log('envio cancelado pelo utilizador');
-                return { status: 'cancelled' };
+                return { status: 'cancelled', reason: 'Envio de mensagens privadas cancelado pelo utilizador' };
             }
             const confirmUids = Array.isArray(decision) ? decision : null;
             if (confirmUids) {
@@ -6163,7 +6702,7 @@ logTiming('Imagem gerada');
                 log('targets após confirmação=' + targets.length + ' | ' + JSON.stringify(targets.map(m => m.name + '#' + m.uid)));
                 if (!targets.length) {
                     log('nenhum manager selecionado na confirmação, sem envio');
-                    return { status: 'none-selected', round: round };
+                    return { status: 'none-selected', round: round, reason: 'Nenhum manager selecionado para envio' };
                 }
             }
             const managerNames = targets.map(m => m.name).join('\n');
@@ -6175,15 +6714,17 @@ logTiming('Imagem gerada');
             log('INÍCIO ENVIO | total=' + totalToSend + ' | managerNamesLen=' + managerNames.length + ' | whitelist=' + whitelistUids.size);
             for (let idx = 0; idx < targets.length; idx++) {
                 const m = targets[idx];
+                currentTarget = m;
                 const mt = Date.now();
                 log('manager ' + (idx + 1) + '/' + totalToSend + ' START | ' + m.name + '#' + m.uid + ' | isMain=' + !!m.isMain + ' | team=' + (m.team || ''));
                 if (chatStatusEl) chatStatusEl.textContent = t('chatSendingProgress') + ' ' + (sentOk + failed + 1) + t('chatSendingOf') + totalToSend + t('chatSendingTo') + m.name + '...';
                 if (!whitelistUids.has(m.uid)) {
                     warn('manager ' + (idx + 1) + ' | ' + m.name + ' não está na lista de membros da federação, a saltar');
                     failed++; failNames.push(m.name);
+                    addFailure('whitelist', 'Manager não está na lista de membros da federação', m);
                     continue;
                 }
-                if (getChatSentManagers(sport, round).indexOf(m.uid) >= 0) {
+                if (getChatSentManagers(sport, roundInfo).indexOf(m.uid) >= 0) {
                     log('manager ' + (idx + 1) + ' | ' + m.name + ' já recebeu mensagem noutro separador, a saltar');
                     continue;
                 }
@@ -6191,11 +6732,12 @@ logTiming('Imagem gerada');
                 log('manager ' + (idx + 1) + ' | rowMatch=' + (row ? 'sim' : 'não') + ' | eloRows=' + ((eloRows || []).length));
                 const msg = buildChatMessage(settings.chatTemplate, pageInfo, row, m.name, managerNames);
                 log('manager ' + (idx + 1) + ' | mensagem len=' + String(msg || '').length + ' | linhas=' + String(msg || '').split(/\r?\n/).filter(l => l.trim()).length + ' | primeira="' + String(msg || '').split(/\r?\n/)[0].slice(0, 100) + '"');
-                if (!msg || !msg.trim()) { warn('manager ' + (idx + 1) + ' | mensagem vazia para ' + m.name); failed++; failNames.push(m.name); continue; }
-                const ok = await sendPrivateMessage(sport, m.name, m.uid, msg, { runId: runId, index: idx + 1, total: totalToSend });
+                if (!msg || !msg.trim()) { warn('manager ' + (idx + 1) + ' | mensagem vazia para ' + m.name); failed++; failNames.push(m.name); addFailure('template', 'Mensagem vazia após renderização do template', m); continue; }
+                const sendFailure = {};
+                const ok = await sendPrivateMessage(sport, m.name, m.uid, msg, { runId: runId, index: idx + 1, total: totalToSend, failure: sendFailure });
                 log('manager ' + (idx + 1) + ' FIM | ' + m.name + ' | ok=' + ok + ' | duração=' + (Date.now() - mt) + 'ms');
-                if (ok) { sentOk++; successNames.push(m.name); markChatManagerSent(sport, round, m.uid); log('manager ' + (idx + 1) + ' | markChatManagerSent(' + m.uid + ') → ' + JSON.stringify(getChatSentManagers(sport, round))); }
-                else { failed++; failNames.push(m.name); }
+                if (ok) { sentOk++; successNames.push(m.name); markChatManagerSent(sport, roundInfo, m.uid); log('manager ' + (idx + 1) + ' | markChatManagerSent(' + m.uid + ') → ' + JSON.stringify(getChatSentManagers(sport, roundInfo))); }
+                else { failed++; failNames.push(m.name); addFailure(sendFailure.stage || 'send', sendFailure.reason || 'sendPrivateMessage devolveu false sem motivo', m); }
                 if (chatStatusEl) {
                     let txt = 'Enviadas ' + sentOk + '/' + totalToSend + ' mensagens';
                     if (failed > 0) txt += ' (' + failed + ' falharam)';
@@ -6203,18 +6745,21 @@ logTiming('Imagem gerada');
                 }
                 await new Promise(r => setTimeout(r, 1500));
             }
+            currentTarget = null;
             log('FIM ENVIO | enviadas=' + sentOk + ' | falhadas=' + failed + ' | success=' + JSON.stringify(successNames) + ' | fail=' + JSON.stringify(failNames) + ' | total=' + (Date.now() - t0) + 'ms');
             showAutoMessageResult(sport, sentOk, failed, successNames, failNames);
             if (failed === 0 && sentOk > 0) {
-                saveChatSentState(sport, round);
+                saveChatSentState(sport, roundInfo);
                 log('saveChatSentState(' + round + ') guardado');
             } else {
                 log('houve falhas, jornada fica por marcar para poder retentar os que faltam');
             }
-            return { status: 'done', round: round, total: totalToSend, sent: sentOk, failed: failed, successNames: successNames, failedNames: failNames };
+            return { status: 'done', round: round, total: totalToSend, sent: sentOk, failed: failed, successNames: successNames, failedNames: failNames, failures: failures, reason: sentOk === 0 ? 'Nenhuma mensagem privada enviada nesta tentativa' : null };
         } catch(e) {
             console.error('ZOE Chat[' + runId + ']: ERRO FATAL: ' + (e && e.stack ? e.stack : e));
-            return { status: 'error', message: e && e.message ? e.message : String(e) };
+            const message = e && e.message ? e.message : String(e);
+            addFailure('chat-exception', message, currentTarget);
+            return { status: 'error', message: message, failures: failures };
         } finally {
             window.__zoeChatSendInFlight = false;
             log('finally | inFlight=false | duração total=' + (Date.now() - t0) + 'ms');
@@ -6278,9 +6823,10 @@ logTiming('Imagem gerada');
         (async () => {
             let ok = false;
             let error = null;
+            const sendFailure = {};
             try {
                 console.log('ZOE Chat Test[' + runId + ']: START | currentUser=' + (detectCurrentUser() || '?') + ' | target=' + targetName + '#' + targetUid + ' | url=https://www.managerzone.com/?p=profile&uid=' + targetUid + ' | message="' + message + '"');
-                ok = await sendPrivateMessage(sport, targetName, targetUid, message, { runId: runId, index: 1, total: 1 });
+                ok = await sendPrivateMessage(sport, targetName, targetUid, message, { runId: runId, index: 1, total: 1, failure: sendFailure });
                 console.log('ZOE Chat Test[' + runId + ']: FIM | ok=' + ok + ' | duração=' + (Date.now() - startedAt) + 'ms');
             } catch(e) {
                 error = e && e.stack ? e.stack : (e && e.message ? e.message : String(e));
@@ -6298,6 +6844,8 @@ logTiming('Imagem gerada');
             actions.style.display = 'flex';
             try {
                 const pageInfo = (typeof extractClashPageInfo === 'function' ? extractClashPageInfo() : null) || null;
+                const testError = ok ? null : (sendFailure.reason || error || 'Falha no teste de chat');
+                const testFailures = ok ? [] : [{ stage: sendFailure.stage || 'test-chat', reason: testError, name: targetName, uid: targetUid }];
                 const payload = {
                     version: SCRIPT_VERSION,
                     timestamp: new Date().toISOString(),
@@ -6305,14 +6853,18 @@ logTiming('Imagem gerada');
                     sport: sport,
                     ourId: (typeof getOurFedId === 'function' ? getOurFedId() : null),
                     rivalId: null,
+                    fedName: '',
                     autoRun: false,
+                    outcome: ok ? 'completed' : 'error',
                     pageInfo: pageInfo,
                     language: getLanguage(),
                     test: true,
                     image: { generated: false, plain: false, stats: false, urlPlain: null, urlStats: null },
                     guestbookPosted: null,
-                    chat: { status: ok ? 'done' : 'error', test: true, targetUid: targetUid, targetName: targetName, message: message, sent: ok ? 1 : 0, failed: ok ? 0 : 1 },
-                    error: ok ? null : (error || 'Falha no teste de chat'),
+                    chat: { status: ok ? 'done' : 'error', test: true, targetUid: targetUid, targetName: targetName, message: message, sent: ok ? 1 : 0, failed: ok ? 0 : 1, failures: testFailures },
+                    failures: testFailures,
+                    failureSummary: formatFailureSummary(testFailures, testError),
+                    error: testError,
                     timings: { testChat: Date.now() - startedAt },
                     userAgent: navigator.userAgent,
                     pageUrl: location.href,
