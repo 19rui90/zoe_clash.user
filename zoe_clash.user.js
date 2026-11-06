@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ZOE - Clash Screenshot
 // @namespace    https://www.managerzone.com/
-// @version      1.2.6.9
+// @version      1.2.7.0
 // @description  Gera imagens do Clash Matcher com upload e guestbook
 // @author       ruisimoes
 // @license      MIT
@@ -28,7 +28,11 @@
 // @downloadURL https://raw.githubusercontent.com/19rui90/zoe_clash.user/main/zoe_clash.user.js
 // @supportURL  https://greasefork.org/scripts/588299/feedback
 // ==/UserScript==
+
 // TEMP_DISABLE_EXISTING_POST_CHECK
+// showWhatsNew()
+// TESTE TEMPORÁRIO — APAGAR DEPOIS: força o caminho do fallback
+
 
 (function () {
     'use strict';
@@ -91,9 +95,33 @@
 
     const FED_USERNAMES_KEY = 'zoe_fed_usernames';
     const FED_ID_KEY = 'zoe_our_fed_id';
+    const FED_NAME_KEY = 'zoe_our_fed_name';
     const IMGBB_KEY = 'f6f8b2c947f5e122f3e234a39d654110';
     const IMGBB_ALBUM_ID = '2g1mDz';
     const LANGUAGE_KEY = 'zoe_language';
+
+    // --- "Novidades nesta versão" ---
+    // A janela mostra-se uma vez por versão: quando a versão gravada no marcador
+    // não é a que está a correr. Como numa instalação nova não existe marcador,
+    // também aparece aí. Fechar ("Entendi" ou ✕) grava a versão, pelo que nunca
+    // volta a aparecer nesta versão — só quando sair uma versão diferente.
+    const WELCOME_SEEN_KEY = 'zoe_welcome_seen_version';
+
+    // Tipo de cada ponto da janela "Novidades nesta versão": 'new' (novidade) ou
+    // 'improvement' (melhoria). A ordem de escrita não importa: as novidades são
+    // sempre mostradas primeiro que as melhorias.
+    const WHATS_NEW_TYPES = ['improvement', 'new', 'improvement', 'improvement'];
+
+    // Pontos da versão que está a correr: números dos whatsNewN que lhe pertencem.
+    // A versão não está escrita aqui — é sempre a do @version (SCRIPT_VERSION),
+    // pelo que basta mudar o @version. Ao lançar uma versão nova reescreve-se esta
+    // lista com os pontos novos e os pontos da anterior passam para WHATS_NEW_OLD.
+    const WHATS_NEW_CURRENT = [1, 2, 3, 4];
+
+    // Pontos de versões anteriores (versão -> números dos whatsNewN), para o 🆕 do
+    // Histórico de versões conseguir abrir também a lista das versões antigas.
+    // Fica vazio enquanto só existir uma versão com esta janela.
+    const WHATS_NEW_OLD = {};
 
     // --- Localization System ---
     const TRANSLATIONS = {
@@ -269,6 +297,17 @@
             boardTeam: 'Membros da 1ª Equipa',
             imagePostedGuestbook: 'Imagem postada no guestbook!',
             imagePostedBoard: 'Imagem postada no painel',
+            statusAutoHideIn: 'A fechar em',
+            whatsNewTitle: 'Novidades nesta versão ({version})',
+            whatsNewTitleVersion: 'Novidades da versão ({version})',
+            whatsNewClose: 'Entendi',
+            whatsNew1: 'Liga das Federações — nome da Divisão Elite finalmente corrigido.\nQuem pertence à Divisão Elite já não vê \"0.1\" nem \"1.1\": agora aparece a divisão correta, \"Elite\".',
+            whatsNew2: 'A partir de agora, sempre que sair uma nova versão do script, aparece esta janela a informar as novidades e melhorias dessa versão.',
+            whatsNew3: 'Publicação no Painel — pequena melhoria no tempo de execução.',
+            whatsNew4: 'Outros pequenos ajustes e melhorias de menor relevância.',
+            whatsNewNote: 'NOTA: Se esta versão funcionar de forma anormal ou tiver um pior desempenho do que a anterior, por favor, reporta o erro e volta à versão anterior. Basta entrar nas configurações do script (na página do Clash), em \"Histórico de versões\", e instalar a versão anterior a esta.',
+            tagNew: 'Novidade',
+            tagImprovement: 'Melhoria',
             chatConfirmTitle: 'Confirmar envio de mensagens',
             chatConfirmMessage: 'Vão ser enviadas mensagens privadas a',
             chatConfirmManagers: 'manager(s):',
@@ -474,6 +513,17 @@
             boardTeam: 'First Team Members',
             imagePostedGuestbook: 'Image posted to guestbook!',
             imagePostedBoard: 'Image posted to board',
+            statusAutoHideIn: 'Closing in',
+            whatsNewTitle: 'What\'s new in this version ({version})',
+            whatsNewTitleVersion: 'What\'s new in version ({version})',
+            whatsNewClose: 'Got it',
+            whatsNew1: 'Federation League — Elite Division name finally fixed.\nElite members no longer see \"0.1\" or \"1.1\": the division now shows correctly as \"Elite\".',
+            whatsNew2: 'From now on, whenever a new version of the script is released, this window shows its new features and improvements.',
+            whatsNew3: 'Board Post — small improvement in execution time.',
+            whatsNew4: 'Other small tweaks and improvements of minor relevance.',
+            whatsNewNote: 'NOTE: If this version behaves abnormally or performs worse than the previous one, please report the error and go back to the previous version. Just open the script settings (on the Clash page), under \"Version history\", and install the version before this one.',
+            tagNew: 'New',
+            tagImprovement: 'Improvement',
             chatConfirmTitle: 'Confirm message sending',
             chatConfirmMessage: 'Private messages will be sent to',
             chatConfirmManagers: 'manager(s):',
@@ -679,6 +729,17 @@
             boardTeam: 'Miembros del 1er Equipo',
             imagePostedGuestbook: '¡Imagen publicada en guestbook!',
             imagePostedBoard: '¡Imagen publicada en panel',
+            statusAutoHideIn: 'Cerrando en',
+            whatsNewTitle: 'Novedades en esta versión ({version})',
+            whatsNewTitleVersion: 'Novedades de la versión ({version})',
+            whatsNewClose: 'Entendido',
+            whatsNew1: 'Liga de Federaciones — nombre de la División Elite por fin corregido.\nQuien está en la División Elite ya no ve \"0.1\" ni \"1.1\": ahora aparece la división correcta, \"Elite\".',
+            whatsNew2: 'A partir de ahora, cada vez que salga una nueva versión del script, aparecerá esta ventana con las novedades y mejoras de esa versión.',
+            whatsNew3: 'Publicación en el Panel — pequeña mejora en el tiempo de ejecución.',
+            whatsNew4: 'Otros pequeños ajustes y mejoras de menor relevancia.',
+            whatsNewNote: 'NOTA: Si esta versión funciona de forma anómala o tiene un peor rendimiento que la anterior, informa del error y vuelve a la versión anterior. Basta con abrir la configuración del script (en la página del Clash), en \"Historial de versiones\", e instalar la versión anterior a esta.',
+            tagNew: 'Novedad',
+            tagImprovement: 'Mejora',
             chatConfirmTitle: 'Confirmar envio de mensagens',
             chatConfirmMessage: 'Vão ser enviadas mensagens privadas a',
             chatConfirmManagers: 'manager(s):',
@@ -970,6 +1031,10 @@
     const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version)
         ? String(GM_info.script.version)
         : 'desconhecida';
+    // "Novidades nesta versão": só quando esta versão ainda não foi vista.
+    const ZOE_SHOW_WHATS_NEW = (function() {
+        try { return GM_getValue(WELCOME_SEEN_KEY, '') !== SCRIPT_VERSION; } catch(e) { return false; }
+    })();
     const SCRIPT_ID = '588299';
     const UPDATE_CHECK_KEY = 'zoe_last_update_check';
     const UPDATE_CHECK_VERSION_KEY = 'zoe_last_update_check_version';
@@ -1160,7 +1225,7 @@
         modal.id = modalId;
         modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:10000001;display:flex;align-items:center;justify-content:center;';
         modal.innerHTML = '<div style="background:#fff;color:#222;padding:20px 24px;border-radius:10px;max-width:380px;width:90%;max-height:80%;overflow:auto;font-family:Segoe UI,Arial,sans-serif;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><b style="font-size:16px">' + t('versionHistory') + '</b><span style="cursor:pointer;font-size:20px" id="' + modalId + '-close">✕</span></div>' +
+            '<div style="position:relative;text-align:center;margin-bottom:12px;"><b style="font-size:16px">' + t('versionHistory') + '</b><span style="cursor:pointer;font-size:20px;position:absolute;right:0;top:50%;transform:translateY(-50%)" id="' + modalId + '-close">✕</span></div>' +
             '<div id="' + modalId + '-list" style="font-size:14px">A carregar...</div></div>';
         document.body.appendChild(modal);
         modal.addEventListener('click', (e) => { if (e.target === modal || e.target.id === modalId + '-close') modal.remove(); });
@@ -1197,11 +1262,23 @@
                     }
                     const labelStyle = color ? 'color:' + color + ';font-weight:bold;' : '';
                     item.innerHTML = '<span style="' + labelStyle + '">' + (v.name || v.tag) + suffix + '</span>';
+                    const actions = document.createElement('div');
+                    actions.style.cssText = 'display:flex;align-items:center;gap:6px;';
+                    // 🆕 só nas versões com a janela de novidades (a atual e as que
+                    // já têm pontos no histórico); nas anteriores nem aparece.
+                    if (ver && whatsNewNumsFor(ver)) {
+                        const whatsNewBtn = document.createElement('button');
+                        whatsNewBtn.textContent = '🆕';
+                        whatsNewBtn.style.cssText = 'background:#fff;border:1px solid #ddd;border-radius:4px;padding:2px 8px;font-size:15px;line-height:1.2;cursor:pointer;';
+                        whatsNewBtn.onclick = () => { showWhatsNewModal(ver); };
+                        actions.appendChild(whatsNewBtn);
+                    }
                     const btn = document.createElement('button');
                     btn.textContent = 'Instalar';
                     btn.style.cssText = 'background:#4CAF50;color:#fff;border:none;padding:5px 12px;border-radius:4px;cursor:pointer;';
                     btn.onclick = () => { window.open(rawUrlForTag(v.tag), '_blank'); };
-                    item.appendChild(btn);
+                    actions.appendChild(btn);
+                    item.appendChild(actions);
                     listEl.appendChild(item);
                 });
             }
@@ -1211,9 +1288,106 @@
     }
     window.showVersionHistory = showVersionHistory;
 
+    // --- Novidades nesta versão (uma vez por versão) ---
+    // A versão é gravada assim que a janela aparece, para que um reload nunca
+    // a volte a mostrar; só aparece de novo noutra versão.
+    // Pontos de uma janela, a partir dos números dos whatsNewN dessa versão.
+    // Sem números não há pontos: uma versão que não esteja registada acima não
+    // mostra janela nenhuma (nunca se misturam pontos de versões antigas).
+    function whatsNewItems(nums) {
+        const items = [];
+        for (const n of (nums || [])) {
+            const txt = t('whatsNew' + n);
+            if (!txt || txt === 'whatsNew' + n) continue;
+            items.push({ text: txt, type: WHATS_NEW_TYPES[n - 1] === 'new' ? 'new' : 'improvement' });
+        }
+        return items.filter(it => it.type === 'new').concat(items.filter(it => it.type === 'improvement'));
+    }
+
+    // Números dos pontos de uma versão: a que está a correr vem do @version, as
+    // outras do histórico. Sem nada registado devolve null (não há 🆕 nem janela).
+    function whatsNewNumsFor(version) {
+        if (version === SCRIPT_VERSION) return WHATS_NEW_CURRENT;
+        return WHATS_NEW_OLD[version] || null;
+    }
+
+    function showWhatsNewModal(version) {
+        const modalId = 'zoe-whats-new';
+        if (document.getElementById(modalId)) return;
+        const ver = version || SCRIPT_VERSION;
+        const items = whatsNewItems(whatsNewNumsFor(ver));
+        if (items.length === 0) return;
+        const accent = detectCurrentSport() === 'hockey' ? '#2196F3' : '#4CAF50';
+        const titleKey = ver === SCRIPT_VERSION ? 'whatsNewTitle' : 'whatsNewTitleVersion';
+        const modal = document.createElement('div');
+        modal.id = modalId;
+        modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:10000002;display:flex;align-items:center;justify-content:center;font-family:Segoe UI,Arial,sans-serif;';
+        modal.innerHTML =
+            '<div style="background:#fff;color:#222;border-radius:12px;max-width:460px;width:92%;max-height:90%;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,0.35);">' +
+                '<div style="background:' + accent + ';color:#fff;padding:16px 44px;border-radius:12px 12px 0 0;position:relative;text-align:center;">' +
+                    '<b style="font-size:16px;display:block;">' + t(titleKey).replace('{version}', ver) + '</b>' +
+                    '<span id="' + modalId + '-close" style="cursor:pointer;font-size:20px;line-height:1;position:absolute;right:14px;top:50%;transform:translateY(-50%);">✕</span>' +
+                '</div>' +
+                '<div id="' + modalId + '-list" style="padding:16px 20px 4px;font-size:14px;line-height:1.45;"></div>' +
+                '<div id="' + modalId + '-note" style="padding:0 20px 4px;font-size:12px;line-height:1.4;color:#888;text-align:left;"></div>' +
+                '<div style="padding:8px 20px 18px;text-align:center;">' +
+                    '<button id="' + modalId + '-ok" style="background:' + accent + ';color:#fff;border:none;padding:10px 22px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;">' + t('whatsNewClose') + '</button>' +
+                '</div>' +
+            '</div>';
+
+        const noteEl = modal.querySelector('#' + modalId + '-note');
+        if (noteEl) noteEl.textContent = t('whatsNewNote');
+
+        const listEl = modal.querySelector('#' + modalId + '-list');
+        for (const it of items) {
+            const isNew = it.type === 'new';
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;align-items:flex-start;';
+            const tag = document.createElement('span');
+            tag.textContent = isNew ? t('tagNew') : t('tagImprovement');
+            tag.style.cssText = 'background:' + (isNew ? accent : '#B8860B') + ';color:#fff;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:10px;white-space:nowrap;flex:0 0 auto;margin-top:1px;';
+            const text = document.createElement('span');
+            // pre-line: os textos das novidades podem trazer quebras de linha (\n).
+            text.style.cssText = 'white-space:pre-line;';
+            text.textContent = it.text;
+            row.appendChild(tag);
+            row.appendChild(text);
+            listEl.appendChild(row);
+        }
+
+        document.body.appendChild(modal);
+        // Só a versão que está a correr conta como "vista"; rever a janela de uma
+        // versão antiga pelo Histórico não mexe no marcador.
+        if (ver === SCRIPT_VERSION) {
+            try { GM_setValue(WELCOME_SEEN_KEY, SCRIPT_VERSION); } catch(e) {}
+        }
+        console.log('ZOE: modal "Novidades" mostrada v' + ver);
+
+        const close = () => {
+            const el = document.getElementById(modalId);
+            if (el) el.remove();
+        };
+        const closeBtn = modal.querySelector('#' + modalId + '-close');
+        if (closeBtn) closeBtn.addEventListener('click', close);
+        const okBtn = modal.querySelector('#' + modalId + '-ok');
+        if (okBtn) okBtn.addEventListener('click', close);
+        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    }
+    // Voltar a ver a janela à mão: basta escrever showWhatsNew() na consola do
+    // DevTools, numa página do ManagerZone.
+    try { unsafeWindow.showWhatsNew = showWhatsNewModal; } catch(e) {}
+    window.showWhatsNew = showWhatsNewModal;
+
     function showUpdateNotification(remoteVersion) {
         // Não mostrar notificação se já estiver aberta
         if (document.getElementById('zoe-update-notification')) return;
+        // O utilizador já clicou em "Atualizar agora" nesta página para esta versão.
+        // Só deve voltar a aparecer após navegar/recarregar e se a versão instalada
+        // continuar desatualizada (a comparação é refeita no arranque).
+        if (remoteVersion && window._zoeUpdateDismissedVersion === remoteVersion) {
+            console.log('ZOE Update: aviso já fechado nesta página para a versão', remoteVersion);
+            return;
+        }
 
         // Detectar desporto atual para definir cor
         const sport = detectCurrentSport();
@@ -1271,8 +1445,10 @@
                 <div style="margin-top: 4px;">${t('remoteVersionLabel')}: <span style="background: rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 4px; font-weight: bold;">${remoteVersion}</span></div>
             </div>
             <div style="display: flex; gap: 10px;">
-                <a href="${GITHUB_RAW_URL || 'https://update.greasefork.org/scripts/' + SCRIPT_ID + '/ZOE-Clash-Screenshot.user.js'}"
+                <a id="zoe-update-now"
+                   href="${GITHUB_RAW_URL || 'https://update.greasefork.org/scripts/' + SCRIPT_ID + '/ZOE-Clash-Screenshot.user.js'}"
                    target="_blank"
+                   rel="noopener noreferrer"
                    style="background: white; color: ${colors.button}; padding: 10px 20px;
                           border-radius: 8px; text-decoration: none; font-weight: bold;
                           display: inline-block; flex: 1; text-align: center; transition: transform 0.2s;"
@@ -1311,6 +1487,22 @@
                 console.log('ZOE Update: aviso ignorado até', new Date(until).toLocaleString());
                 notification.remove();
             };
+        }
+
+        // "Atualizar agora": fecha a modal imediatamente. Não usa snooze persistente
+        // (ao contrário de "Ignorar"), porque após reload a versão deve ser comparada
+        // outra vez: se ainda estiver desatualizada, o aviso volta a aparecer.
+        const updateNowLink = notification.querySelector('#zoe-update-now');
+        if (updateNowLink) {
+            updateNowLink.addEventListener('click', () => {
+                window._zoeUpdateDismissedVersion = remoteVersion;
+                console.log('ZOE Update: "Atualizar agora" clicado — aviso fechado até à próxima navegação/recarregamento');
+                // Deixa o browser abrir o link primeiro e só depois remove a modal.
+                setTimeout(() => {
+                    const notif = document.getElementById('zoe-update-notification');
+                    if (notif) notif.remove();
+                }, 0);
+            });
         }
 
         // Auto-remove após 1 minuto
@@ -1575,6 +1767,36 @@
         GM_setValue(FED_ID_KEY, JSON.stringify(ids));
     }
 
+    // Nome da nossa federação por desporto. É guardado sempre que o
+    // extraímos do DOM ou do HTML do calendário, para que os AutoRuns em
+    // páginas sem `.clash-standings`/#federation-select também o tenham.
+    function getFedNameStorage() {
+        try {
+            const raw = GM_getValue(FED_NAME_KEY, '');
+            if (!raw) return { soccer: '', hockey: '' };
+            const parsed = (typeof raw === 'string') ? JSON.parse(raw) : raw;
+            if (parsed && typeof parsed === 'object') {
+                return { soccer: parsed.soccer || '', hockey: parsed.hockey || '' };
+            }
+        } catch(e) {}
+        return { soccer: '', hockey: '' };
+    }
+
+    function getCachedFedName(sport) {
+        const names = getFedNameStorage();
+        return names[sport || detectCurrentSport()] || '';
+    }
+
+    function saveCachedFedName(sport, name) {
+        const clean = String(name || '').trim();
+        if (!clean) return;
+        const key = sport || detectCurrentSport();
+        const names = getFedNameStorage();
+        if (names[key] === clean) return;
+        names[key] = clean;
+        try { GM_setValue(FED_NAME_KEY, JSON.stringify(names)); } catch(e) {}
+    }
+
     function detectFedIdFromHash() {
         const hash = window.location.hash;
         const url = window.location.href;
@@ -1709,28 +1931,111 @@
         return null;
         }
 
-        // Extrai o nome da nossa federação a partir do DOM do clash standings
-        function extractOurFedName(ourId) {
-            if (!ourId) return '';
+        // Extrai o nome da nossa federação a partir do DOM do clash standings.
+        // Se não estiver disponível (ex.: AutoRun noutra página), usa o nome
+        // guardado em cache a partir do HTML do calendário.
+        function extractOurFedName(ourId, sport) {
+            const sp = sport || detectCurrentSport();
+            if (!ourId) return getCachedFedName(sp);
             try {
                 const links = document.querySelectorAll('.clash-standings .fed_link');
                 for (const link of links) {
                     const m = link.href.match(/fid=(\d+)/);
                     if (m && m[1] === String(ourId)) {
-                        const name = link.textContent.trim();
-                        if (name) return name;
+                        const name = link.textContent.trim() || (link.getAttribute('title') || '').trim();
+                        if (name) { saveCachedFedName(sp, name); return name; }
                     }
                 }
                 const opts = document.querySelectorAll('#federation-select option');
                 for (const opt of opts) {
                     if (opt.value === String(ourId)) {
-                        return opt.textContent.trim();
+                        const name = opt.textContent.trim();
+                        if (name) { saveCachedFedName(sp, name); return name; }
                     }
                 }
             } catch(e) {
                 console.log('ZOE: erro ao extrair nome da federação:', e.message);
             }
-            return '';
+            return getCachedFedName(sp);
+        }
+
+        // Nome da federação a partir do <title> das páginas de federação, que
+        // seguem o formato "Federações | Federação Portuguesa de Hóquei - ManagerZone".
+        // É o último recurso no AutoRun, onde a página não tem `.clash-standings`.
+        function extractFedNameFromTitle(html) {
+            if (!html) return '';
+            try {
+                const m = String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+                if (!m) return '';
+                const generic = /^(federa[cç][oõ]es?|federations?|liga|liga das federa[cç][oõ]es|league|calend[aá]rio|in[ií]cio|home|managerzone)$/i;
+                let title = m[1]
+                    .replace(/&amp;/gi, '&').replace(/&quot;/gi, '"')
+                    .replace(/&#0*39;/g, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+                    .replace(/\s+/g, ' ').trim();
+                title = title.replace(/\s*[-–|]\s*ManagerZone\s*$/i, '').trim();
+                if (!title) return '';
+                const parts = title.split('|');
+                const name = parts[parts.length - 1].trim();
+                if (!name || generic.test(name)) return '';
+                return name;
+            } catch(e) {
+                return '';
+            }
+        }
+
+        // Extrai o nome de uma federação a partir de HTML (página league,
+        // calendário, clash, etc.). Usa primeiro o <select id="federation-select">
+        // e depois os links `fed_link` com o fid correspondente.
+        function extractFedNameFromHtml(html, fedId) {
+            if (!html || !fedId) return '';
+            const id = String(fedId);
+            const fidRe = new RegExp('fid=' + id + '(?![0-9])');
+            try {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const opts = doc.querySelectorAll('#federation-select option');
+                for (const opt of opts) {
+                    if (opt.getAttribute('value') === id) {
+                        const name = opt.textContent.trim();
+                        if (name) return name;
+                    }
+                }
+                const links = doc.querySelectorAll('a[href*="fid="]');
+                for (const link of links) {
+                    const href = link.getAttribute('href') || '';
+                    if (!fidRe.test(href)) continue;
+                    const title = (link.getAttribute('title') || '').trim();
+                    if (title) return title;
+                    const text = (link.textContent || '').trim();
+                    if (text) return text;
+                }
+            } catch(e) {
+                console.log('ZOE: erro ao extrair federação do HTML:', e.message);
+            }
+            // Fallback sem DOMParser (HTML muito grande/malformado).
+            const decode = (s) => String(s || '')
+                .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"').replace(/&#0*39;/g, "'").trim();
+            const optRe = new RegExp('<option[^>]*value=["\']' + id + '["\'][^>]*>([\\s\\S]*?)</option>', 'i');
+            const optMatch = html.match(optRe);
+            if (optMatch) {
+                const name = decode(optMatch[1].replace(/<[^>]*>/g, ''));
+                if (name) return name;
+            }
+            const linkTitleAfter = new RegExp('<a[^>]*fid=' + id + '(?![0-9])[^>]*title=["\']([^"\']+)["\']', 'i');
+            const linkTitleBefore = new RegExp('<a[^>]*title=["\']([^"\']+)["\'][^>]*fid=' + id + '(?![0-9])', 'i');
+            const linkMatch = html.match(linkTitleAfter) || html.match(linkTitleBefore);
+            if (linkMatch) {
+                const name = decode(linkMatch[1]);
+                if (name) return name;
+            }
+            const linkTextRe = new RegExp('<a[^>]*fid=' + id + '(?![0-9])[^>]*>([\\s\\S]*?)</a>', 'i');
+            const linkTextMatch = html.match(linkTextRe);
+            if (linkTextMatch) {
+                const name = decode(linkTextMatch[1].replace(/<[^>]*>/g, ''));
+                if (name) return name;
+            }
+            // Último recurso: o nome no <title> da página de federação.
+            return extractFedNameFromTitle(html);
         }
 
         // Extrai os fids das federações da tabela #standings (clash-standings)
@@ -1747,20 +2052,45 @@
         return fids;
     }
 
-    // Vai buscar os fids da tabela #standings de uma página de clash (prev=1 ou atual)
+    // Vai buscar os fids da tabela #standings de uma página de clash (prev=1 ou atual).
+    // O MZ às vezes leva >15s a renderizar esta página; sem repetição, um timeout devolvia
+    // uma lista vazia em silêncio e o fallback dava "sem match" (nenhuma imagem).
+    // Mesmo esquema do statsxente: timeout de 15s, e uma nova tentativa se não vier nada de útil.
+    const STANDINGS_TIMEOUT_MS = 15000;
+    const STANDINGS_MAX_ATTEMPTS = 2;
+
     async function fetchStandingsFids(sport, prev) {
-        const url = 'https://www.managerzone.com/?p=federations&sub=clash' + (prev ? '&prev=1' : '') + '&changesport=' + sport + '&_nocache=' + Date.now();
-        console.log('ZOE Clash: fallback standings — a buscar ' + (prev ? 'prev=1' : 'atual') + ':', url);
-        const html = await new Promise((resolve) => {
-            GM_xmlhttpRequest({
-                method: 'GET', url: url, timeout: 15000,
-                headers: { 'Referer': 'https://www.managerzone.com/?p=federations&sub=clash&changesport=' + sport },
-                onload: (r) => resolve(r.responseText || ''),
-                onerror: () => resolve(''), ontimeout: () => resolve('')
+        const label = prev ? 'prev=1' : 'atual';
+        let html = '';
+        let fids = [];
+        let timedOut = false;
+        for (let attempt = 1; attempt <= STANDINGS_MAX_ATTEMPTS; attempt++) {
+            const url = 'https://www.managerzone.com/?p=federations&sub=clash' + (prev ? '&prev=1' : '') + '&changesport=' + sport + '&_nocache=' + Date.now();
+            console.log('ZOE Clash: fallback standings — a buscar ' + label + (attempt > 1 ? ' (tentativa ' + attempt + '/' + STANDINGS_MAX_ATTEMPTS + ')' : '') + ':', url);
+            const res = await new Promise((resolve) => {
+                GM_xmlhttpRequest({
+                    method: 'GET', url: url, timeout: STANDINGS_TIMEOUT_MS,
+                    headers: { 'Referer': 'https://www.managerzone.com/?p=federations&sub=clash&changesport=' + sport },
+                    onload: (r) => resolve({ html: r.responseText || '', timedOut: false, error: null }),
+                    onerror: () => resolve({ html: '', timedOut: false, error: new Error('Erro de rede') }),
+                    ontimeout: () => resolve({ html: '', timedOut: true, error: new Error('Timeout após ' + (STANDINGS_TIMEOUT_MS / 1000) + 's') })
+                });
             });
-        });
-        const fids = extractStandingsFids(html);
-        console.log('ZOE Clash: fallback standings — fids ' + (prev ? 'prev=1' : 'atual') + ' =', fids);
+            html = res.html;
+            timedOut = res.timedOut;
+            fids = extractStandingsFids(html);
+            if (res.error) {
+                console.log('ZOE Clash: fallback standings — ' + label + ' tentativa ' + attempt + '/' + STANDINGS_MAX_ATTEMPTS + ' falhou: ' + res.error.message + ' (length = ' + String(html || '').trim().length + ', fids = ' + fids.length + ')');
+            }
+            if (fids.length >= 2) {
+                console.log('ZOE Clash: fallback standings — fids ' + label + ' =', fids);
+                return fids;
+            }
+            if (attempt < STANDINGS_MAX_ATTEMPTS) {
+                console.log('ZOE Clash: fallback standings — ' + label + ' sem fids suficientes (length = ' + String(html || '').trim().length + ', fids = ' + fids.length + ') — a repetir');
+            }
+        }
+        console.log('ZOE Clash: fallback standings — fids ' + label + ' =', fids, timedOut ? '(última tentativa: timeout de ' + (STANDINGS_TIMEOUT_MS / 1000) + 's)' : '');
         return fids;
     }
 
@@ -1786,6 +2116,48 @@
             console.error('ZOE Clash: erro no fallback standings:', e.message);
             return null;
         }
+    }
+
+    // Último recurso do fallback (lógica da 1.2.6.8): quando as tabelas do Clash não devolvem
+    // fids, ler a nossa federação diretamente da página ?p=federations, que existe sempre.
+    // O fid está em dois sítios: no seletor ($("#federation-select").val(N)) e na logo
+    // da federação (pic.php?type=federation&fid=N).
+    const FED_PAGE_TIMEOUT_MS = 12000;
+    const FED_PAGE_MAX_ATTEMPTS = 2;
+
+    function extractOurFedIdFromFederationsHtml(html) {
+        if (!html) return null;
+        // 1) seletor de federações — o MZ inicializa-o com o nosso fid
+        const selectRe = /\$\s*\(\s*(?:&quot;|"|')#federation-select(?:&quot;|"|')\s*\)\s*\.val\s*\(\s*(?:&quot;|&#39;|["'])?(\d+)(?:&quot;|&#39;|["'])?\s*\)/;
+        const selectMatch = html.match(selectRe);
+        if (selectMatch && selectMatch[1]) return selectMatch[1];
+        // 2) logo da federação
+        const logoMatch = html.match(/pic\.php\?type=federation(?:&amp;|&)fid=(\d+)/i);
+        if (logoMatch && logoMatch[1]) return logoMatch[1];
+        return null;
+    }
+
+    async function fetchOurFedIdFromFederationsPage(sport) {
+        const url = 'https://www.managerzone.com/?p=federations&changesport=' + sport + '&_nocache=' + Date.now();
+        for (let attempt = 1; attempt <= FED_PAGE_MAX_ATTEMPTS; attempt++) {
+            console.log('ZOE Clash: fallback ?p=federations — a buscar a nossa federação' + (attempt > 1 ? ' (tentativa ' + attempt + '/' + FED_PAGE_MAX_ATTEMPTS + ')' : '') + ':', url);
+            const res = await new Promise((resolve) => {
+                GM_xmlhttpRequest({
+                    method: 'GET', url: url, timeout: FED_PAGE_TIMEOUT_MS,
+                    headers: { 'Referer': 'https://www.managerzone.com/?p=federations&changesport=' + sport },
+                    onload: (r) => resolve({ html: r.responseText || '', error: null }),
+                    onerror: () => resolve({ html: '', error: new Error('Erro de rede') }),
+                    ontimeout: () => resolve({ html: '', error: new Error('Timeout após ' + (FED_PAGE_TIMEOUT_MS / 1000) + 's') })
+                });
+            });
+            const fid = extractOurFedIdFromFederationsHtml(res.html);
+            if (fid) {
+                console.log('ZOE Clash: fallback ?p=federations — ourId =', fid, '(length =', String(res.html || '').trim().length + ')');
+                return fid;
+            }
+            console.log('ZOE Clash: fallback ?p=federations — tentativa ' + attempt + '/' + FED_PAGE_MAX_ATTEMPTS + ' sem fid' + (res.error ? ' (' + res.error.message + ')' : '') + ' (length =', String(res.html || '').trim().length + ')');
+        }
+        return null;
     }
 
     // --- Federation Data ---
@@ -2472,12 +2844,21 @@ function showUploadErrorModal(errorMsg) {
         return rows.map(r => renderMatchupRow(template, r)).join('\n');
     }
 
+    // O ManagerZone chama-lhe "Elite Division"; nas mensagens (código *division*)
+    // passa a aparecer apenas "Elite".
+    function divisionDisplayName(division) {
+        const s = String(division || '').trim();
+        if (!s) return '';
+        if (/^elite(\s+division)?$/i.test(s)) return 'Elite';
+        return s;
+    }
+
         function buildGuestbookMessage(template, pageInfo, imageUrlPlain, eloBlock, eloRows, isPreview, imageUrlStats) {
         if (!template || !template.trim()) return '';
         if (!imageUrlStats) imageUrlStats = imageUrlPlain;
         let msg = template.replace(/\*round\*/g, pageInfo.round || '?')
                           .replace(/\*season\*/g, pageInfo.season || '?')
-                          .replace(/\*division\*/g, pageInfo.division || '?')
+                          .replace(/\*division\*/g, divisionDisplayName(pageInfo.division) || '?')
                           .replace(/\*rival\*/g, pageInfo.rival || '');
         const perMatchup = renderMatchupCodes(msg, eloRows);
         if (perMatchup !== null) {
@@ -2513,7 +2894,7 @@ function showUploadErrorModal(errorMsg) {
         if (!template || !template.trim()) return '';
         let msg = template.replace(/\*round\*/g, pageInfo.round || '?')
                           .replace(/\*season\*/g, pageInfo.season || '?')
-                          .replace(/\*division\*/g, pageInfo.division || '?')
+                          .replace(/\*division\*/g, divisionDisplayName(pageInfo.division) || '?')
                           .replace(/\*rival\*/g, pageInfo.rival || '');
         if (row) {
             msg = renderMatchupRow(msg, row);
@@ -2667,44 +3048,6 @@ function showUploadErrorModal(errorMsg) {
 
     // --- Existing Post Check ---
 
-    // Estado persistente da última jornada publicada no guestbook/painel.
-    // Não depende do serviço de upload usado (imgbb, catbox, pomf).
-    function getPostedRoundState(sport) {
-        try {
-            const raw = GM_getValue('zoe_posted_round_' + sport, 'null');
-            return raw ? JSON.parse(raw) : null;
-        } catch (e) { return null; }
-    }
-
-    function isRoundAlreadyPosted(sport, roundInfo) {
-        try {
-            const st = getPostedRoundState(sport);
-            if (!st || st.round === undefined || st.round === null) return null;
-            const info = normalizeRoundState_(roundInfo);
-            if (Number(st.round) !== Number(info.round)) return null;
-            if (st.season && info.season && String(st.season) !== String(info.season)) return null;
-            if (st.roundTs && info.ts && Number(st.roundTs) !== Number(info.ts)) return null;
-            return Number(st.round);
-        } catch (e) { return null; }
-    }
-
-    function savePostedRoundState(sport, roundInfo) {
-        try {
-            const info = normalizeRoundState_(roundInfo);
-            if (info.round === undefined || info.round === null || info.round === '') return;
-            GM_setValue('zoe_posted_round_' + sport, JSON.stringify({
-                round: Number(info.round),
-                season: info.season || '',
-                division: info.division || '',
-                roundTs: info.ts || 0,
-                ts: Date.now()
-            }));
-            console.log('ZOE Clash: jornada #' + info.round + ' registada como publicada');
-        } catch (e) {
-            console.log('ZOE Clash: erro ao guardar estado de publicação:', e.message);
-        }
-    }
-
     async function checkExistingClashPost(sport, ourId, nextRound) {
         // TEMPORÁRIO: verificação dos 4 locais (guestbook, aberto, membros da federação, membros da 1ª equipa) desativada para testes.
         // Para reativar, pôr TEMP_DISABLE_EXISTING_POST_CHECK = false.
@@ -2716,15 +3059,6 @@ function showUploadErrorModal(errorMsg) {
             }
             if (!nextRound) nextRound = await fetchNextRoundData(sport);
             if (!nextRound || !nextRound.ts) return null;
-
-            // Guard local: se esta jornada já foi publicada com sucesso, não voltar
-            // a gerar imagem nem a postar só porque o utilizador mudou de página.
-            const storedPosted = isRoundAlreadyPosted(sport, nextRound);
-            if (storedPosted) {
-                console.log('ZOE Clash: jornada #' + storedPosted + ' já publicada (estado local) — a saltar');
-                return storedPosted;
-            }
-
             const fmt = (d) => String(d.getDate()).padStart(2,'0') + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + d.getFullYear();
             const targetDate = new Date(nextRound.ts);
             const dayBefore = new Date(targetDate);
@@ -2795,6 +3129,101 @@ function showUploadErrorModal(errorMsg) {
         }
     }
 
+    // --- Status bar auto-hide ---
+    // A barra #zoe-status é partilhada por todo o fluxo do Clash. O timer só é
+    // agendado no fim do fluxo, por isso as mensagens de progresso não desaparecem
+    // a meio. Qualquer novo fluxo cancela um timer pendente e reativa a barra.
+    function cancelStatusAutoHide() {
+        if (window._zoeStatusHideTimer) { clearTimeout(window._zoeStatusHideTimer); window._zoeStatusHideTimer = null; }
+        if (window._zoeStatusFadeTimer) { clearTimeout(window._zoeStatusFadeTimer); window._zoeStatusFadeTimer = null; }
+        if (window._zoeStatusCountdownTimer) { clearInterval(window._zoeStatusCountdownTimer); window._zoeStatusCountdownTimer = null; }
+        const countdown = document.getElementById('zoe-status-countdown');
+        if (countdown && countdown.parentNode) countdown.parentNode.removeChild(countdown);
+    }
+
+    function scheduleStatusAutoHide(delayMs) {
+        cancelStatusAutoHide();
+        const el = document.getElementById('zoe-status');
+        if (!el) return;
+        const total = typeof delayMs === 'number' ? delayMs : 5000;
+        const endAt = Date.now() + total;
+        el.style.display = '';
+        el.style.transition = '';
+        el.style.opacity = '1';
+
+        // Contador pequeno por baixo da mensagem final.
+        const countdown = document.createElement('div');
+        countdown.id = 'zoe-status-countdown';
+        countdown.style.cssText = 'margin-top:6px;font-size:11px;font-weight:normal;color:#aaa;line-height:1.2';
+        el.appendChild(countdown);
+        const updateCountdown = () => {
+            const remaining = Math.max(1, Math.ceil((endAt - Date.now()) / 1000));
+            countdown.textContent = t('statusAutoHideIn') + ' ' + remaining + 's...';
+        };
+        updateCountdown();
+        window._zoeStatusCountdownTimer = setInterval(updateCountdown, 250);
+
+        window._zoeStatusHideTimer = setTimeout(() => {
+            window._zoeStatusHideTimer = null;
+            cancelStatusAutoHide();
+            el.style.transition = 'opacity 0.35s ease';
+            el.style.opacity = '0';
+            window._zoeStatusFadeTimer = setTimeout(() => {
+                window._zoeStatusFadeTimer = null;
+                if (el.parentNode) el.style.display = 'none';
+            }, 380);
+        }, total);
+    }
+
+    // --- Statsxente (timeout curto + uma nova tentativa) ---
+    // O statsxente às vezes fica ~60 s pendurado e só no fim devolve a tabela vazia (servidor
+    // sem o par em cache). Com 10 s de timeout e uma repetição, desistimos depressa e a segunda
+    // tentativa apanha normalmente um servidor com o par em cache (3-5 s, com os dados).
+    const STATSXENTE_TIMEOUT_MS = 10000;
+    const STATSXENTE_MAX_ATTEMPTS = 2;
+
+    // Critérios de tabela válida — os mesmos usados a jusante no fluxo.
+    function statsxenteTableHasGames(html) {
+        const text = html || '';
+        return text.trim().length >= 500 && /<tr[\s>]/i.test(text) && (text.match(/<tr[\s>]/gi) || []).length >= 3;
+    }
+
+    // Devolve sempre { html, timedOut, error } — nunca lança, para o fluxo decidir o fallback.
+    async function fetchStatsxenteTable(url, label) {
+        let html = '';
+        let timedOut = false;
+        let lastError = null;
+        for (let attempt = 1; attempt <= STATSXENTE_MAX_ATTEMPTS; attempt++) {
+            try {
+                html = await new Promise((resolve, reject) => {
+                    GM_xmlhttpRequest({
+                        method: 'GET',
+                        url: url,
+                        timeout: STATSXENTE_TIMEOUT_MS,
+                        onload: (r) => resolve(r.responseText || ''),
+                        onerror: () => reject(new Error('Erro na API statsxente')),
+                        ontimeout: () => reject(new Error('Timeout na API statsxente'))
+                    });
+                });
+                timedOut = false;
+                lastError = null;
+                console.log('ZOE Clash: ' + label + ' response length =', html.length + (attempt > 1 ? ' (tentativa ' + attempt + ')' : ''));
+            } catch (e) {
+                html = '';
+                timedOut = /timeout/i.test(e.message);
+                lastError = e;
+                console.error('ZOE Clash: ' + label + ' — tentativa ' + attempt + '/' + STATSXENTE_MAX_ATTEMPTS + ' falhou: ' + e.message);
+            }
+            if (statsxenteTableHasGames(html)) {
+                return { html: html, timedOut: false, error: null };
+            }
+            if (attempt < STATSXENTE_MAX_ATTEMPTS) {
+                console.log('ZOE Clash: ' + label + ' sem dados válidos (length = ' + (html || '').trim().length + ') — a repetir (tentativa ' + (attempt + 1) + '/' + STATSXENTE_MAX_ATTEMPTS + ')');
+            }
+        }
+        return { html: html, timedOut: timedOut, error: lastError };
+    }
+
     // --- Main Clash Flow ---
 
     async function startClashScreenshotFlow(autoRun) {
@@ -2835,6 +3264,10 @@ function showUploadErrorModal(errorMsg) {
         const flowTimings = {};
         const flowLogStartSeq = zoeLogSeq;
         const flowStartedAt = Date.now();
+        // Espera na modal de MP (PP+MP). É descontada à duração total:
+        // o tempo conta desde o início até a modal aparecer e recomeça
+        // quando o utilizador clica em "Enviar".
+        let flowModalWaitMs = 0;
         setPageLock(true);
         try {
         const t0 = performance.now();
@@ -2850,7 +3283,12 @@ function showUploadErrorModal(errorMsg) {
             statusEl.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999999;padding:10px 20px;background:#1a1a2e;color:#eee;border:2px solid #e94560;border-radius:8px;font-family:Arial,sans-serif;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,0.5);min-width:650px;text-align:center';
             document.body.appendChild(statusEl);
         }
+        // Reativa a barra caso um fluxo anterior a tenha deixado escondida.
+        cancelStatusAutoHide();
         if (statusEl) {
+            statusEl.style.display = '';
+            statusEl.style.transition = '';
+            statusEl.style.opacity = '1';
             if (autoRun) statusEl.innerHTML = '<span style="color:#4caf50">[AUTO]</span> ' + t('detectingFederations');
             else statusEl.textContent = t('detectingFederations');
         }
@@ -2889,6 +3327,16 @@ function showUploadErrorModal(errorMsg) {
             scheduleData = await fetchNextRoundData(sport);
             logTiming('fetchNextRoundData');
             console.log('ZOE Clash: scheduleData =', JSON.stringify(scheduleData));
+            // Guardar já a jornada/época para que qualquer erro posterior
+            // (antes de a imagem/template serem processados) leve a época ao log.
+            if (flowLogContext && scheduleData) {
+                flowLogContext.pageInfo = {
+                    round: String(scheduleData.round),
+                    season: scheduleData.season || '',
+                    division: scheduleData.division || '',
+                    rival: scheduleData.rivalName || ''
+                };
+            }
         } catch(e) {
             console.log('ZOE Clash: erro schedule AJAX:', e.message);
         }
@@ -3128,25 +3576,20 @@ function showUploadErrorModal(errorMsg) {
         const apiUrl = 'https://statsxente.com/MZ1/Functions/loadClashMatcher.php?fid=' + ourId + '&fid1=' + rivalId + '&idioma=PORTUGUES&divisa=EUR&sport=' + sport + '&type=' + clashSettings.clashType + '&start_date=' + thirtyDaysAgo + '&final_date=' + now + '&limit=3&teams_offered=' + (clashSettings.clashType === 'offer' ? clashSettings.teamsOffered : 0);
         console.log('ZOE Clash: API URL =', apiUrl);
         logTiming('antesAPI');
-        let tableHtml;
-        try {
-            tableHtml = await new Promise((resolve, reject) => {
-                GM_xmlhttpRequest({
-                    method: 'GET',
-                    url: apiUrl,
-                    onload: (r) => { console.log('ZOE Clash: API response length =', r.responseText.length); resolve(r.responseText); },
-                    onerror: (e) => reject(new Error('Erro na API statsxente')),
-                    ontimeout: () => reject(new Error('Timeout na API statsxente'))
-                });
-            });
-        } catch(e) {
+        // TESTE TEMPORÁRIO — APAGAR DEPOIS: força o caminho do fallback
+		// (Teste) const apiResult = { html: '', timedOut: true, error: null };
+		const apiResult = await fetchStatsxenteTable(apiUrl, 'API');
+        let tableHtml = apiResult.html;
+        if (apiResult.error && !apiResult.timedOut) {
             flowOutcome = 'error-api';
-            addFlowFailure('api', e.message);
-            console.error('ZOE Clash: erro ao buscar dados:', e.message);
-            if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">Erro: ' + e.message + '</span>';
+            addFlowFailure('api', apiResult.error.message);
+            console.error('ZOE Clash: erro ao buscar dados:', apiResult.error.message);
+            if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">Erro: ' + apiResult.error.message + '</span>';
             return;
         }
-        if (!tableHtml || tableHtml.trim().length === 0) {
+        if (apiResult.timedOut) {
+            console.log('ZOE Clash: API statsxente sem resposta válida em ' + STATSXENTE_MAX_ATTEMPTS + ' tentativas de ' + (STATSXENTE_TIMEOUT_MS / 1000) + 's — a seguir para o fallback');
+        } else if (!tableHtml || tableHtml.trim().length === 0) {
             flowOutcome = 'error-empty-api';
             addFlowFailure('api', 'Resposta vazia do statsxente');
             console.error('ZOE Clash: resposta vazia da API');
@@ -3157,54 +3600,60 @@ function showUploadErrorModal(errorMsg) {
             console.error('ZOE Clash: API sem dados de jogos, length =', tableHtml.trim().length);
             const storedIds = getFedIdStorage();
             const info = '<br><br><span style="font-size:11px;color:#aaa">IDs guardados — Futebol: <b style="color:#e94560">' + (storedIds.soccer || 'nenhum') + '</b> | Hoquei: <b style="color:#e94560">' + (storedIds.hockey || 'nenhum') + '</b></span>';
-            // FALLBACK: determinar ourId/rival pela interseção das tabelas #standings (prev=1 ∩ atual).
-            // Se houver um fid em comum (match), prosseguir com a lógica normal usando os IDs corrigidos;
-            // caso contrário, manter o erro.
+            // FALLBACK: usar a interseção das tabelas #standings (prev=1 ∩ atual) para corrigir o ourId.
+            // Só a interseção prova alguma coisa (o fid que aparece nas duas jornadas). O rival da página
+            // geral do Clash NÃO é específico da jornada (já veio 2743 quando o calendário dizia 558),
+            // por isso o rivalId do calendário é mantido e nunca é substituído por esse.
+            // Se não houver fid em comum, manter o erro.
             let fb = null;
             try { fb = await resolveOurFedIdViaStandings(sport); }
             catch (fbe) { console.error('ZOE Clash: erro no fallback standings:', fbe.message); }
-            if (fb && fb.ourId && fb.rivalId) {
-                ourId = fb.ourId;
-                saveOurFedId(ourId);
-                console.log('ZOE Clash: fallback match — ourId corrigido =', ourId);
-                rivalId = fb.rivalId;
-                console.log('ZOE Clash: fallback match — rivalId =', rivalId);
-                if (statusEl) statusEl.textContent = 'Fallback: IDs corrigidos (ourId=' + ourId + ', rivalId=' + rivalId + '), a gerar imagem...';
+            let fbOurId = (fb && fb.ourId) ? fb.ourId : null;
+            if (!fbOurId) {
+                // Caminho da 1.2.6.8: as tabelas do Clash não deram fids — identificar a nossa
+                // federação diretamente em ?p=federations e tentar gerar a imagem na mesma.
+                console.log('ZOE Clash: fallback standings sem fids — a tentar identificar a nossa federação em ?p=federations');
+                try { fbOurId = await fetchOurFedIdFromFederationsPage(sport); }
+                catch (fpe) { console.error('ZOE Clash: erro no fallback ?p=federations:', fpe.message); }
+            }
+            if (fbOurId) {
+                if (fbOurId !== ourId) {
+                    ourId = fbOurId;
+                    saveOurFedId(ourId);
+                    console.log('ZOE Clash: fallback match — ourId corrigido =', ourId);
+                } else {
+                    console.log('ZOE Clash: fallback match — ourId confirmado =', ourId);
+                }
+                if (fb && fb.rivalId && fb.rivalId !== rivalId) {
+                    console.log('ZOE Clash: fallback match — rival da página geral do Clash (' + fb.rivalId + ') ignorado; mantém o rival do calendário (' + rivalId + ')');
+                }
+                if (statusEl) statusEl.textContent = 'Fallback: IDs confirmados (ourId=' + ourId + ', rivalId=' + rivalId + '), a gerar imagem...';
                 const apiUrl2 = 'https://statsxente.com/MZ1/Functions/loadClashMatcher.php?fid=' + ourId + '&fid1=' + rivalId + '&idioma=PORTUGUES&divisa=EUR&sport=' + sport + '&type=' + clashSettings.clashType + '&start_date=' + thirtyDaysAgo + '&final_date=' + now + '&limit=3&teams_offered=' + (clashSettings.clashType === 'offer' ? clashSettings.teamsOffered : 0);
                 console.log('ZOE Clash: fallback match — nova API URL =', apiUrl2);
-                try {
-                    const tableHtml2 = await new Promise((resolve, reject) => {
-                        GM_xmlhttpRequest({
-                            method: 'GET', url: apiUrl2,
-                            onload: (r) => { console.log('ZOE Clash: fallback API response length =', r.responseText.length); resolve(r.responseText); },
-                            onerror: (e) => reject(new Error('Erro na API statsxente')),
-                            ontimeout: () => reject(new Error('Timeout na API statsxente'))
-                        });
-                    });
-                    const valid = tableHtml2 && tableHtml2.trim().length >= 500 && /<tr[\s>]/i.test(tableHtml2) && (tableHtml2.match(/<tr[\s>]/gi) || []).length >= 3;
-                    if (valid) {
-                        tableHtml = tableHtml2;
-                        if (statusEl) statusEl.textContent = t('generatingImage');
-                        logTiming('fallbackDadosAPI');
-                        // continuar para a geração de imagem/upload/publicação abaixo (sem return)
-                    } else {
-                        flowOutcome = 'error-no-games';
-                        addFlowFailure('api-fallback', 'Fallback API sem jogos');
-                        console.log('ZOE Clash: fallback match mas a API continua sem jogos — manter erro');
-                        if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">' + t('noGamesFound') + '</span>' + info;
-                        return;
-                    }
-                } catch(e) {
+                const fbResult = await fetchStatsxenteTable(apiUrl2, 'fallback API');
+                const tableHtml2 = fbResult.html;
+                if (statsxenteTableHasGames(tableHtml2)) {
+                    tableHtml = tableHtml2;
+                    if (statusEl) statusEl.textContent = t('generatingImage');
+                    logTiming('fallbackDadosAPI');
+                    // continuar para a geração de imagem/upload/publicação abaixo (sem return)
+                } else if (fbResult.error) {
                     flowOutcome = 'error-api-fallback';
-                    addFlowFailure('api-fallback', e.message);
-                    console.error('ZOE Clash: erro no fallback API:', e.message);
+                    addFlowFailure('api-fallback', fbResult.error.message);
+                    console.error('ZOE Clash: erro no fallback API:', fbResult.error.message);
+                    if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">' + t('noGamesFound') + '</span>' + info;
+                    return;
+                } else {
+                    flowOutcome = 'error-no-games';
+                    addFlowFailure('api-fallback', 'Fallback API sem jogos');
+                    console.log('ZOE Clash: fallback match mas a API continua sem jogos — manter erro');
                     if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">' + t('noGamesFound') + '</span>' + info;
                     return;
                 }
             } else {
                 flowOutcome = 'error-no-games';
                 addFlowFailure('no-games', 'Sem jogos (sem match no fallback)');
-                console.log('ZOE Clash: fallback — sem match entre prev=1 e atual — manter erro');
+                console.log('ZOE Clash: fallback — sem fids nas tabelas do Clash e sem fid em ?p=federations — manter erro');
                 if (statusEl) statusEl.innerHTML = '<span style="color:#f44336">' + t('noGamesFound') + '</span>' + info;
                 return;
             }
@@ -3362,7 +3811,7 @@ function showUploadErrorModal(errorMsg) {
                 logTiming('screenshotStats');
             }
             if (statusEl) statusEl.textContent = t('imageGenerated');
-            flowLogContext = { sport: sport, ourId: ourId, rivalId: rivalId, autoRun: !!autoRun, pageInfo: null, trigger: autoRun ? 'auto' : 'manual' };
+            flowLogContext = { sport: sport, ourId: ourId, rivalId: rivalId, autoRun: !!autoRun, pageInfo: (flowLogContext && flowLogContext.pageInfo) || null, trigger: autoRun ? 'auto' : 'manual' };
             const clashSettings2 = getClashSettings(sport);
             let pageInfo = null;
             if (clashSettings2.guestbookTemplate && clashSettings2.guestbookTemplate.trim()) {
@@ -3391,13 +3840,15 @@ function showUploadErrorModal(errorMsg) {
                 flowGuestbookTemplate = clashSettings2 ? (clashSettings2.guestbookTemplate || '') : '';
                 flowGuestbookMessage = msg;
                 flowGuestbookPosted = postedOk;
-                if (postedOk) savePostedRoundState(sport, scheduleData || pageInfo);
                 if (!postedOk) addFlowFailure('guestbook', guestbookFailure.reason || 'Falha ao publicar no guestbook/painel');
                 logTiming('postGuestbook');
                 console.log('ZOE Clash: gate do chat | postedOk=' + postedOk + ' | chatToManagers=' + !!clashSettings2.chatToManagers + ' | templateLen=' + String(clashSettings2.chatTemplate || '').length + ' | autoRun=' + !!autoRun + ' | visibility=' + document.visibilityState);
                 if (postedOk && clashSettings2.chatToManagers && clashSettings2.chatTemplate && clashSettings2.chatTemplate.trim()) {
                     console.log('ZOE Clash: imagem postada com sucesso, a enviar mensagens do chat aos managers...');
                     flowChatResult = (await executeChatSend(sport, pageInfo, eloRows, ourId)) || { status: 'unknown' };
+                    if (flowChatResult && typeof flowChatResult.modalWaitMs === 'number') {
+                        flowModalWaitMs = Math.max(0, flowChatResult.modalWaitMs);
+                    }
                     if (flowChatResult && Array.isArray(flowChatResult.failures)) {
                         flowChatResult.failures.forEach(f => addFlowFailure('chat-' + (f.stage || 'send'), f.reason, f.name));
                     } else if (flowChatResult && flowChatResult.status === 'error') {
@@ -3440,6 +3891,9 @@ function showUploadErrorModal(errorMsg) {
             container.remove();
         }
     } finally {
+        // Fluxo terminou (sucesso, erro ou cancelamento): esconder a barra 5s depois,
+        // com um pequeno contador decrescente por baixo da mensagem final.
+        scheduleStatusAutoHide(5000);
         setPageLock(false);
         if (autoRun) releaseRunLock();
         startClashScreenshotFlow._running = false;
@@ -3458,7 +3912,7 @@ function showUploadErrorModal(errorMsg) {
                     sport: flowLogContext.sport,
                     ourId: flowLogContext.ourId,
                     rivalId: flowLogContext.rivalId,
-                    fedName: (typeof extractOurFedName === 'function' && flowLogContext.ourId ? extractOurFedName(flowLogContext.ourId) : ''),
+                    fedName: (typeof extractOurFedName === 'function' ? extractOurFedName(flowLogContext.ourId || null, flowLogContext.sport) : ''),
                     autoRun: flowLogContext.autoRun,
                     trigger: flowLogContext.trigger || (autoRun ? 'auto' : 'manual'),
                     outcome: flowOutcome,
@@ -3478,7 +3932,7 @@ function showUploadErrorModal(errorMsg) {
                     failures: flowFailures,
                     failureSummary: formatFailureSummary(flowFailures, flowError),
                     error: flowError,
-                    durationMs: Date.now() - flowStartedAt,
+                    durationMs: Math.max(0, (Date.now() - flowStartedAt) - flowModalWaitMs),
                     timings: flowTimings,
                     userAgent: navigator.userAgent,
                     pageUrl: location.href,
@@ -4221,13 +4675,6 @@ logTiming('Imagem gerada');
         console.log('ZOE: skipRound limpo para', skipKey);
     };
 
-    // Permite republicar a mesma jornada depois de apagar o post manualmente.
-    window.clearZoePostedRound = function(sport) {
-        const key = 'zoe_posted_round_' + (sport || 'soccer');
-        GM_setValue(key, 'null');
-        console.log('ZOE: estado de jornada publicada limpo para', key);
-    };
-
     // Expor GM_setValue globalmente para debugging via console
     window.zoeSetCache = function(key, value) {
         GM_setValue(key, value);
@@ -4272,11 +4719,19 @@ logTiming('Imagem gerada');
         let cached = null;
         try { cached = JSON.parse(GM_getValue(cacheKey, 'null')); } catch(e) { cached = null; }
 
-        // Ignorar cache se não tiver timestamp (cache antigo) ou se tiver mais de 0 minutos (sempre refrescar)
+        // O calendário é reutilizado durante alguns minutos dentro da mesma execução,
+        // para não pedir os mesmos dados três vezes (decisão, fluxo e reagendamento).
+        // Só se servem entradas completas (com rivalId, cid e rivalName): uma extração
+        // falhada tem de voltar a ser tentada, para não fixar a falha em cache.
+        const CACHE_TTL_MS = 5 * 60 * 1000;
         if (cached && cached.allRounds && cached.allRounds.length > 0) {
             const cacheAge = cached._timestamp ? (Date.now() - cached._timestamp) : Infinity;
-            if (!cached._timestamp || cacheAge > 0) { // 0 minutos (sempre refrescar)
-                console.log('ZOE AutoRun: cache sem timestamp ou antigo (' + (cacheAge === Infinity ? 'sem timestamp' : Math.floor(cacheAge/60000) + ' min') + '), a refrescar');
+            const cacheIncomplete = !cached.rivalId || !cached.cid || !cached.rivalName;
+            if (!cached._timestamp || cacheAge > CACHE_TTL_MS || cacheIncomplete) {
+                const cacheWhy = cacheAge === Infinity ? 'sem timestamp'
+                    : (cacheIncomplete ? 'incompleto (sem rivalId/cid)'
+                    : Math.floor(cacheAge/60000) + ' min');
+                console.log('ZOE AutoRun: cache ' + cacheWhy + ', a refrescar');
                 GM_setValue(cacheKey, 'null'); // Limpar o cache antigo
                 cached = null;
             } else {
@@ -4320,6 +4775,15 @@ logTiming('Imagem gerada');
             let season = '';
             let division = '';
 
+            // Guardar o nome da nossa federação para os logs de AutoRun.
+            const fedNameFromHtml = extractFedNameFromHtml(html, ourFedId);
+            if (fedNameFromHtml) {
+                saveCachedFedName(sport, fedNameFromHtml);
+                console.log('ZOE AutoRun: nome da federação detetado =', fedNameFromHtml);
+            } else {
+                console.log('ZOE AutoRun: nome da federação não encontrado no HTML do calendário (cache =', getCachedFedName(sport) || 'vazio', ')');
+            }
+
             const ajaxUrlMatches = (html.match(/ajax\.php\?p=federations&sub=schedule[^"']+/g) || [])
                 .map(u => u.replace(/&amp;/g, '&'));
             const ajaxUrlWithDiv = ajaxUrlMatches.find(u => /[?&]level=\d+/.test(u) && /[?&]div=\d+/.test(u));
@@ -4338,6 +4802,11 @@ logTiming('Imagem gerada');
 
             let ajaxHtml = await fetchScheduleAjax(scheduleAjaxUrl);
             console.log('ZOE AutoRun: AJAX resposta length:', ajaxHtml.length);
+
+            // O calendário também contém links fed_link com o nome da nossa
+            // federação; usar como segunda fonte de cache.
+            const fedNameFromAjax = extractFedNameFromHtml(ajaxHtml, ourFedId);
+            if (fedNameFromAjax) saveCachedFedName(sport, fedNameFromAjax);
 
             const seasonMatch = ajaxHtml.match(/data-season='(\d+)'[^>]*data-sub-season='(\d+)'/);
             if (seasonMatch) season = seasonMatch[1] + '.' + seasonMatch[2];
@@ -4385,7 +4854,12 @@ logTiming('Imagem gerada');
             }
             if (!division) {
                 const divMatch = scheduleAjaxUrl.match(/level=(\d+)&div=(\d+)/);
-                if (divMatch) division = (Number(divMatch[1]) - 1) + '.' + divMatch[2];
+                if (divMatch) {
+                    const lev = Number(divMatch[1]);
+                    // level=1 é a Elite Division (não existe "0.1" no ManagerZone)
+                    division = lev <= 1 ? 'Elite Division' : (lev - 1) + '.' + divMatch[2];
+                    console.log('ZOE AutoRun: divisão reconstruída do URL (level=' + lev + '&div=' + divMatch[2] + '):', division);
+                }
             }
 
             // URL sem level/div (ex.: hóquei): reconstruir a partir da divisão e validar que o calendário contém a nossa fed
@@ -4470,12 +4944,31 @@ logTiming('Imagem gerada');
             if (roundIdx >= 0) {
                 const nextRoundLabel = 'Jornada ' + (next.round + 1);
                 let contextEnd = ajaxHtml.indexOf(nextRoundLabel, roundIdx);
-                if (contextEnd < 0) contextEnd = Math.min(ajaxHtml.length, roundIdx + 5000);
+                if (contextEnd < 0) {
+                    // A jornada alvo é a última do calendário, por isso não existe rótulo
+                    // seguinte. A fatia tem de ir até ao fim da tabela dessa jornada: o
+                    // corte fixo de 5000 chars ficava a meio da tabela (as linhas do fim,
+                    // onde está a nossa fed, nunca eram lidas e a extração dava 0 linhas).
+                    const tableEnd = ajaxHtml.indexOf('</table>', roundIdx);
+                    const sliceEnd = tableEnd > roundIdx ? tableEnd : ajaxHtml.length;
+                    contextEnd = ourFidRe.test(ajaxHtml.substring(roundIdx, sliceEnd)) ? sliceEnd : ajaxHtml.length;
+                }
                 const context = ajaxHtml.substring(roundIdx, contextEnd);
                 console.log('ZOE AutoRun: contexto da jornada (primeiros 500 chars):', context.substring(0, 500));
 
                 const rows = context.split('<tr').filter(r => r.includes('fid=' + ourFedId));
                 console.log('ZOE AutoRun: linhas com fid=' + ourFedId + ' encontradas:', rows.length);
+
+                // DEBUG (contagens apenas, sem HTML): distingue fatia da jornada errada,
+                // corte por <tr que não apanha as linhas, e fid fora da linha do confronto.
+                const sliceFids = [...new Set(context.match(/fid=(\d+)/g) || [])];
+                console.log('ZOE AutoRun: [DEBUG] fatia len=' + context.length +
+                    ' | blocos <tr=' + context.split('<tr').length +
+                    ' | fids na fatia=' + JSON.stringify(sliceFids.slice(0, 12)));
+                const ourPosInSlice = context.indexOf('fid=' + ourFedId);
+                if (ourPosInSlice >= 0) {
+                    console.log('ZOE AutoRun: [DEBUG] à volta do nosso fid:', context.substring(Math.max(0, ourPosInSlice - 120), ourPosInSlice + 200));
+                }
 
                 for (const row of rows) {
                     console.log('ZOE AutoRun: a analisar linha (primeiros 300 chars):', row.substring(0, 300));
@@ -4526,8 +5019,10 @@ logTiming('Imagem gerada');
             }
             console.log('ZOE AutoRun: extração do AJAX: rivalId =', rivalId, 'cid =', cid, 'rivalName =', rivalName);
 
-            // Se temos um cid, buscar página Clash específica para extrair a divisão
-            if (cid && !division) {
+            // Se temos um cid, buscar página Clash específica para extrair a divisão.
+            // Também corre quando a divisão veio do URL como "0.x" (Elite mal reconstruída),
+            // para que o título real da página Clash tenha prioridade.
+            if (cid && (!division || /^0\./.test(division))) {
                 console.log('ZOE AutoRun: a buscar página Clash específica para divisão, cid =', cid);
                 const clashPageUrl = 'https://www.managerzone.com/?p=federations&sub=clash&cid=' + cid + '&changesport=' + sport + '&_nocache=' + Date.now();
                 const clashPageHtml = await new Promise((resolve) => {
@@ -5185,6 +5680,16 @@ logTiming('Imagem gerada');
             const titleMatch = fedHtml ? fedHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i) : null;
             console.log('ZOE AutoMsg: ?p=federations length=' + (fedHtml ? fedHtml.length : 0) + ' | hasTable=' + (fedHtml ? /id="federation_clash_members_list"/i.test(fedHtml) : false) + ' | data-user-id=' + (fedHtml ? (fedHtml.match(/data-user-id="/g) || []).length : 0) + ' | title=' + (titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim().slice(0, 120) : ''));
         } catch(e) {}
+        // O HTML desta página traz o nome da nossa federação (#federation-select
+        // / links fed_link e, em último recurso, o <title>): guardar em cache
+        // para que o log do LD/AutoRun (fora da página do Clash) o tenha.
+        if (fedHtml && fedHtml.length > 200) {
+            const fedNameCached = (ourId ? extractFedNameFromHtml(fedHtml, ourId) : '') || extractFedNameFromTitle(fedHtml);
+            if (fedNameCached) {
+                saveCachedFedName(sport, fedNameCached);
+                console.log('ZOE AutoMsg: nome da federação guardado =', fedNameCached);
+            }
+        }
         if (fedHtml && fedHtml.length > 200) {
             ourMembers = parseFederationMembersList(fedHtml);
             console.log('ZOE AutoMsg: membros da federação (?p=federations) = ' + ourMembers.length);
@@ -5312,6 +5817,8 @@ logTiming('Imagem gerada');
                 const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
                 tableInfo = 'hasTable=' + hasTable + ' | data-user-id=' + uidCount + ' | title=' + (titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim().slice(0, 100) : '');
             } catch(e) {}
+            const fedNameTitleChat = extractFedNameFromTitle(html);
+            if (fedNameTitleChat) saveCachedFedName(sport, fedNameTitleChat);
             members = parseFederationMembersList(html);
             console.log('ZOE Chat: managers detetados via ?p=federations = ' + members.length + ' | ' + tableInfo + ' | ' + JSON.stringify(members.slice(0, 20).map(m => ({ uid: m.uid, name: m.name, team: m.team, isMain: !!m.isMain }))));
             if (!members.length) {
@@ -5830,9 +6337,10 @@ logTiming('Imagem gerada');
         return sport === 'hockey' ? '#2196f3' : '#4caf50';
     }
 
-        function confirmAutoMessageSend(sport, missing, showDefer, isChat) {
+        function confirmAutoMessageSend(sport, missing, showDefer, isChat, timing) {
         return new Promise(resolve => {
             const t0 = Date.now();
+            const timingRef = timing || {};
             const selfUser = (typeof detectCurrentUser === 'function' && detectCurrentUser()) || '';
             const beforeSelf = missing.slice();
             if (selfUser) {
@@ -5867,6 +6375,7 @@ logTiming('Imagem gerada');
                 modal.innerHTML += '<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap"><button id="zoe-amsg-confirm-cancel" style="background:#555;color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:12px">' + t('chatConfirmCancel') + '</button>' + (showDefer ? '<button id="zoe-amsg-confirm-defer" style="background:#ff9800;color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:12px">' + t('chatConfirmDefer') + '</button>' : '') + '<button id="zoe-amsg-confirm-send" style="background:' + accent + ';color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:12px">' + t('chatConfirmSend') + '</button></div>';
                 overlay.appendChild(modal);
                 doc.body.appendChild(overlay);
+                timingRef.openedAt = Date.now();
                 try {
                     const cbs = overlay.querySelectorAll('.zoe-amsg-confirm-cb');
                     const checkedCount = Array.prototype.filter.call(cbs, cb => cb.checked).length;
@@ -5888,6 +6397,7 @@ logTiming('Imagem gerada');
                     tip.style.top = (r.bottom + 6) + 'px';
                 };
                 const close = (val) => {
+                    timingRef.closedAt = Date.now();
                     console.log('ZOE AutoMsg: confirmação FECHADA | decisão=' + JSON.stringify(val) + ' | duração=' + (Date.now() - t0) + 'ms');
                     hideTip();
                     overlay.remove();
@@ -5914,6 +6424,7 @@ logTiming('Imagem gerada');
                         alert(t('chatSelectManager'));
                         return;
                     }
+                    timingRef.sendClickedAt = Date.now();
                     close(checked);
                 };
                 overlay.querySelector('#zoe-amsg-confirm-cancel').onclick = async () => {
@@ -6139,6 +6650,24 @@ logTiming('Imagem gerada');
             }
             return;
         }
+        // O Lembrete do Desafio é independente da Publicação no Painel e da Mensagem Privada.
+        // Se o fluxo do Clash estiver a correr (auto ou manual), espera que termine: assim não
+        // lhe soma o pedido do deadline ao MZ nem compete com os pedidos do fluxo. A lógica do
+        // lembrete (janelas, destinatários, cancelamento) não muda — só o momento em que corre.
+        if (startClashScreenshotFlow._running) {
+            // Loga uma vez por fluxo, para não encher a consola enquanto o fluxo demora.
+            if (!window._zoeAutoMsgDeferred) {
+                window._zoeAutoMsgDeferred = true;
+                console.log('ZOE AutoMsg: fluxo do Clash em curso — reagendar para depois de terminar');
+            }
+            if (window._zoeAutoMsgDeferTimer) clearTimeout(window._zoeAutoMsgDeferTimer);
+            window._zoeAutoMsgDeferTimer = setTimeout(() => {
+                window._zoeAutoMsgDeferTimer = null;
+                scheduleAutoMessage(sport, skipRound).catch(function(e) { console.log('ZOE AutoMsg: erro ao reagendar:', e); });
+            }, 5000);
+            return;
+        }
+        window._zoeAutoMsgDeferred = false;
         const offsetHours = settings.autoMessageBefore || 24;
         const offsetMs = offsetHours * 3600000;
         // a data de referência da automensagem passa a ser o FIM da jornada atual,
@@ -6257,6 +6786,7 @@ logTiming('Imagem gerada');
         window.__zoeAutoMsgSendInFlight = true;
         const autoMsgLogStartSeq = zoeLogSeq;
         const autoMsgStartedAt = Date.now();
+        const autoMsgTiming = {};
         let autoMsgAttempted = false;
         let autoMsgError = null;
         let autoMsgRound = null;
@@ -6306,6 +6836,14 @@ logTiming('Imagem gerada');
             }
             autoMsgRound = nextRound.round;
             autoMsgRivalId = nextRound.rivalId || null;
+            // Guardar já a jornada/época: se ocorrer um erro antes da modal
+            // (ou antes de chegar à construção mais abaixo), o log mantém a época.
+            autoMsgPageInfo = {
+                round: String(nextRound.round),
+                season: nextRound.season || '',
+                division: nextRound.division || '',
+                rival: nextRound.rivalName || ''
+            };
             const roundInfo = {
                 round: nextRound.round,
                 season: nextRound.season || '',
@@ -6374,7 +6912,7 @@ logTiming('Imagem gerada');
                 }, { once: true });
                 return;
             }
-            const decision = await confirmAutoMessageSend(sport, missing, !!fromAuto);
+            const decision = await confirmAutoMessageSend(sport, missing, !!fromAuto, false, autoMsgTiming);
             autoMsgModalAppeared = true;
             autoMsgDecision = decision;
             const fmtDecision = decision === 'defer' ? 'adiar' : (decision === 'cancel' ? 'cancelar' : (decision === false ? 'fechar' : 'enviar'));
@@ -6468,6 +7006,10 @@ logTiming('Imagem gerada');
             autoMsgCurrentManager = null;
             console.log('ZOE AutoMsg: concluído — enviadas = ' + autoMsgSentOk + ', falhadas = ' + autoMsgFailed);
             showAutoMessageResult(sport, autoMsgSentOk, autoMsgFailed, autoMsgSuccessNames, autoMsgFailNames);
+            // Fim do envio para efeitos de duração: o momento em que a modal de
+            // resultado aparece. O reagendar que vem a seguir (duas idas à rede)
+            // não faz parte do que o utilizador esperou pelo envio.
+            autoMsgTiming.resultShownAt = Date.now();
             if (autoMsgFailed === 0 && !partialSend) {
                 saveAutoMsgSentState(sport, roundInfo);
             } else {
@@ -6487,6 +7029,17 @@ logTiming('Imagem gerada');
                     const autoMsgStatus = (autoMsgError || autoMsgEarlyError) ? 'error' : (autoMsgDecision === 'defer') ? 'defered' : (autoMsgDecision === 'cancel' || autoMsgDecision === false) ? 'cancelled' : ((autoMsgAttempted && autoMsgFailed > 0 && autoMsgSentOk === 0) ? 'error' : ((autoMsgFailures.length > 0 || autoMsgFailed > 0 || autoMsgPartial) ? 'partial' : 'done'));
                     const autoMsgPrimaryError = autoMsgError || (autoMsgFailures[0] ? autoMsgFailures[0].reason : null);
                     const autoMsgEntries = zoeLogBuffer.filter(entry => entry.seq > autoMsgLogStartSeq);
+                    // Duração do LD: começa quando o utilizador clica em "Enviar"
+                    // na modal e termina quando aparece a modal de resultado (as
+                    // mensagens enviadas). Sem envio (adiar/cancelar/fechar),
+                    // desconta-se a espera na modal. Se a modal de resultado não
+                    // chegou a aparecer, conta até aqui.
+                    const autoMsgEndedAt = autoMsgTiming.resultShownAt || Date.now();
+                    const autoMsgModalWaitMs = (autoMsgTiming.openedAt && autoMsgTiming.closedAt)
+                        ? Math.max(0, autoMsgTiming.closedAt - autoMsgTiming.openedAt) : 0;
+                    const autoMsgDurationMs = autoMsgTiming.sendClickedAt
+                        ? Math.max(0, autoMsgEndedAt - autoMsgTiming.sendClickedAt)
+                        : Math.max(0, autoMsgEndedAt - autoMsgStartedAt - autoMsgModalWaitMs);
                     void sendClashDiagnosticLog({
                         version: SCRIPT_VERSION,
                         timestamp: new Date().toISOString(),
@@ -6494,7 +7047,7 @@ logTiming('Imagem gerada');
                         sport: sport,
                         ourId: (typeof getOurFedId === 'function' ? getOurFedId() : null),
                         rivalId: autoMsgRivalId,
-                        fedName: extractOurFedName(typeof getOurFedId === 'function' ? getOurFedId() : null),
+                        fedName: extractOurFedName((getFedIdStorage()[sport] || getOurFedId() || null), sport),
                         autoRun: !!fromAuto,
                         trigger: fromAuto ? 'auto' : 'manual',
                         outcome: autoMsgStatus,
@@ -6507,6 +7060,7 @@ logTiming('Imagem gerada');
                             attempted: autoMsgAttempted,
                             status: autoMsgStatus,
                             round: autoMsgRound,
+                            season: (autoMsgPageInfo && autoMsgPageInfo.season) || '',
                             total: autoMsgTotal,
                             sent: autoMsgSentOk,
                             failed: autoMsgFailed,
@@ -6524,8 +7078,8 @@ logTiming('Imagem gerada');
                         error: autoMsgPrimaryError,
                         modalShown: autoMsgModalAppeared,
                         decision: autoMsgDecision,
-                        durationMs: Date.now() - autoMsgStartedAt,
-                        timings: { autoMessage: Date.now() - autoMsgStartedAt },
+                        durationMs: autoMsgDurationMs,
+                        timings: { autoMessage: autoMsgDurationMs, modalWaitMs: autoMsgModalWaitMs },
                         userAgent: navigator.userAgent,
                         pageUrl: location.href,
                         entries: autoMsgEntries
@@ -6626,6 +7180,9 @@ logTiming('Imagem gerada');
         const warn = (msg) => console.warn('ZOE Chat[' + runId + ']: ' + msg);
         const failures = [];
         let currentTarget = null;
+        // Tempo com a modal de confirmação aberta (pausa do utilizador).
+        // Fica fora do try para também ser descontado em caso de erro.
+        let chatModalWaitMs = 0;
         const addFailure = (stage, reason, member) => {
             const item = { stage: stage, reason: String(reason || 'Falha desconhecida') };
             if (member) { item.name = member.name; item.uid = member.uid; }
@@ -6689,11 +7246,17 @@ logTiming('Imagem gerada');
                 return { status: 'all-sent', round: round };
             }
             const tc = Date.now();
-            const decision = await confirmAutoMessageSend(sport, targets, false, true);
-            log('confirmAutoMessageSend em ' + (Date.now() - tc) + 'ms → ' + JSON.stringify(decision));
+            const chatTiming = {};
+            const decision = await confirmAutoMessageSend(sport, targets, false, true, chatTiming);
+            // Se houve clique em "Enviar", a pausa termina nesse instante;
+            // caso contrário (cancelar/fechar), termina quando a modal fecha.
+            const chatModalWaitEnd = chatTiming.sendClickedAt || chatTiming.closedAt;
+            chatModalWaitMs = (chatTiming.openedAt && chatModalWaitEnd)
+                ? Math.max(0, chatModalWaitEnd - chatTiming.openedAt) : 0;
+            log('confirmAutoMessageSend em ' + (Date.now() - tc) + 'ms → ' + JSON.stringify(decision) + ' | esperaModal=' + chatModalWaitMs + 'ms');
             if (decision === 'defer' || decision === 'cancel' || !decision) {
                 log('envio cancelado pelo utilizador');
-                return { status: 'cancelled', reason: 'Envio de mensagens privadas cancelado pelo utilizador' };
+                return { status: 'cancelled', reason: 'Envio de mensagens privadas cancelado pelo utilizador', modalWaitMs: chatModalWaitMs };
             }
             const confirmUids = Array.isArray(decision) ? decision : null;
             if (confirmUids) {
@@ -6702,7 +7265,7 @@ logTiming('Imagem gerada');
                 log('targets após confirmação=' + targets.length + ' | ' + JSON.stringify(targets.map(m => m.name + '#' + m.uid)));
                 if (!targets.length) {
                     log('nenhum manager selecionado na confirmação, sem envio');
-                    return { status: 'none-selected', round: round, reason: 'Nenhum manager selecionado para envio' };
+                    return { status: 'none-selected', round: round, reason: 'Nenhum manager selecionado para envio', modalWaitMs: chatModalWaitMs };
                 }
             }
             const managerNames = targets.map(m => m.name).join('\n');
@@ -6754,12 +7317,12 @@ logTiming('Imagem gerada');
             } else {
                 log('houve falhas, jornada fica por marcar para poder retentar os que faltam');
             }
-            return { status: 'done', round: round, total: totalToSend, sent: sentOk, failed: failed, successNames: successNames, failedNames: failNames, failures: failures, reason: sentOk === 0 ? 'Nenhuma mensagem privada enviada nesta tentativa' : null };
+            return { status: 'done', round: round, total: totalToSend, sent: sentOk, failed: failed, successNames: successNames, failedNames: failNames, failures: failures, modalWaitMs: chatModalWaitMs, reason: sentOk === 0 ? 'Nenhuma mensagem privada enviada nesta tentativa' : null };
         } catch(e) {
             console.error('ZOE Chat[' + runId + ']: ERRO FATAL: ' + (e && e.stack ? e.stack : e));
             const message = e && e.message ? e.message : String(e);
             addFailure('chat-exception', message, currentTarget);
-            return { status: 'error', message: message, failures: failures };
+            return { status: 'error', message: message, failures: failures, modalWaitMs: chatModalWaitMs };
         } finally {
             window.__zoeChatSendInFlight = false;
             log('finally | inFlight=false | duração total=' + (Date.now() - t0) + 'ms');
@@ -6896,15 +7459,21 @@ logTiming('Imagem gerada');
         }
         injectClashIcon();
         const sport = detectCurrentSport();
+        // "Novidades nesta versão": uma única vez, na primeira execução depois
+        // de instalar o script. Em atualizações não aparece.
+        if (ZOE_SHOW_WHATS_NEW) setTimeout(showWhatsNewModal, 1200);
 
         // DEBUG (pode remover em produção): expõe helpers para testar o fallback na consola.
         // Ex.:  await ZoeDebug.resolveStandings('soccer')   -> {ourId, rivalId} ou null
         //       await ZoeDebug.fetchStandings('soccer', true) -> fids da página prev=1
         //       await ZoeDebug.fetchStandings('soccer', false) -> fids da página atual
+        //       await ZoeDebug.fetchOurFedIdFromPage('hockey')   -> fid lido em ?p=federations (ou null)
         window.ZoeDebug = {
             resolveStandings: (s) => resolveOurFedIdViaStandings(s || sport),
             fetchStandings: (s, prev) => fetchStandingsFids(s || sport, prev),
-            extract: (html) => extractStandingsFids(html)
+            extract: (html) => extractStandingsFids(html),
+            fetchOurFedIdFromPage: (s) => fetchOurFedIdFromFederationsPage(s || sport),
+            extractOurFedIdFromHtml: (html) => extractOurFedIdFromFederationsHtml(html)
         };
         if (window.location.search.includes('zoe_selftest=1')) {
             console.log('ZOE DEBUG selftest: a testar fallback standings para sport=' + sport);
@@ -6924,8 +7493,15 @@ logTiming('Imagem gerada');
             })();
         }
 
-        setTimeout(() => { scheduleAutoRun(sport).catch(function(e) { console.log('ZOE AutoRun: erro ao agendar:', e); }); }, 3000);
-        setTimeout(() => { scheduleAutoMessage(sport).catch(function(e) { console.log('ZOE AutoMsg: erro ao agendar:', e); }); }, 3000);
+        // O Lembrete do Desafio é independente do fluxo: corre só depois de o auto-run decidir.
+        // Se essa decisão arrancar o fluxo, o lembrete adia-se sozinho (guarda no scheduleAutoMessage).
+        setTimeout(() => {
+            scheduleAutoRun(sport)
+                .catch(function(e) { console.log('ZOE AutoRun: erro ao agendar:', e); })
+                .then(function() {
+                    scheduleAutoMessage(sport).catch(function(e) { console.log('ZOE AutoMsg: erro ao agendar:', e); });
+                });
+        }, 500);
     }
 
     if (document.readyState === 'loading') {
