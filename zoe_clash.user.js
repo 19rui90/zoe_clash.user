@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ZOE - Clash Screenshot
 // @namespace    https://www.managerzone.com/
-// @version      1.2.7.1
+// @version      1.2.7.1.1
 // @description  Gera imagens do Clash Matcher com upload e guestbook
 // @author       ruisimoes
 // @license      MIT
@@ -1786,44 +1786,112 @@
 
         const RUN_LOCK_KEY = 'zoe_flow_run_lock';
     let _zoeRunLockToken = null;
+    let _zoeRunLockClaimedAt = null;
     let _zoeRunLockHeartbeat = null;
     const RUN_LOCK_TTL = 2 * 60000; // 2 minutos — expira rapidamente se o script morrer
     const RUN_LOCK_HEARTBEAT = 30000; // renovar a cada 30 segundos
 
-        function acquireRunLock() {
+    function zoeLockRead(key) {
+        try { return JSON.parse(GM_getValue(key, 'null')); } catch(e) { return null; }
+    }
+    function zoeLockSleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    // Adquirir o lock com confirmação por releitura. Sem isto, duas abas que
+    // arrancam no mesmo segundo podem ler "sem lock" ao mesmo tempo, escrever
+    // o seu pedido por cima uma da outra e correr as duas (corrida de arranque).
+    // Protocolo: cada aba escreve o seu token, espera um pouco e volta a ler.
+    // O token guardado é o dono atual. Se outra aba escreveu entretanto, ganha
+    // de forma determinística o token mais pequeno: quem vê um token maior do
+    // que o seu volta a escrever o seu; quem vê um token menor cede. Antes de
+    // se declarar vencedora, cada aba espera ainda uma pausa de confirmação,
+    // para dar tempo a que essa releitura aconteça mesmo com arranques juntos.
+    async function acquireRunLock() {
         try {
             const now = Date.now();
-            const raw = GM_getValue(RUN_LOCK_KEY, 'null');
-            let lock = null;
-            try { lock = JSON.parse(raw); } catch(e) { lock = null; }
+            let lock = zoeLockRead(RUN_LOCK_KEY);
 
             console.log('ZOE AutoRun: estado do lock -', lock ? 'existe' : 'não existe',
-                        lock ? '(token: ' + lock.token.substring(0,8) + '..., expiry: ' + new Date(lock.expiry).toLocaleString() + ')' : '');
+                        lock ? '(token: ' + String(lock.token || '').substring(0,8) + '..., expiry: ' + new Date(lock.expiry).toLocaleString() + ')' : '');
 
-            // Se o lock existe mas expirou, limpar
+            // Se o lock existe mas expirou, limpar. Só uma aba limpa: se já não
+            // está lá o mesmo token expirado, outra aba já tratou disso (ou já
+            // reclamou o lock) e não devemos acordar todas ao mesmo tempo.
             if (lock && lock.expiry <= now) {
-                console.log('ZOE AutoRun: lock expirado, a limpar...');
-                GM_setValue(RUN_LOCK_KEY, 'null');
-                lock = null;
-            }
-
-            // Se o lock existe de outro separador e ainda não expirou
-            if (lock && lock.expiry > now && lock.token !== _zoeRunLockToken) {
-                const lockAge = now - (lock.expiry - RUN_LOCK_TTL);
-                console.log('ZOE AutoRun: lock ativo de outro separador (idade:', Math.round(lockAge/60000), 'min)');
-                if (lockAge > RUN_LOCK_TTL) { // se expirou o TTL, assumir que está preso
-                    console.log('ZOE AutoRun: lock antigo detetado (' + Math.round(lockAge/60000) + ' min), a limpar...');
+                const expiredToken = lock.token;
+                const again = zoeLockRead(RUN_LOCK_KEY);
+                if (again && again.token === expiredToken && again.expiry <= Date.now()) {
+                    console.log('ZOE AutoRun: lock expirado, a limpar...');
                     GM_setValue(RUN_LOCK_KEY, 'null');
                     lock = null;
+                } else if (again) {
+                    lock = again; // outra aba já limpou/reclamou: usar o estado atual
                 } else {
-                    return false;
+                    lock = null;
                 }
             }
 
-            _zoeRunLockToken = Math.random().toString(36).slice(2) + now.toString(36);
-            GM_setValue(RUN_LOCK_KEY, JSON.stringify({ token: _zoeRunLockToken, expiry: now + RUN_LOCK_TTL }));
-            console.log('ZOE AutoRun: novo lock criado (token: ' + _zoeRunLockToken.substring(0,8) + '..., TTL: ' + (RUN_LOCK_TTL/60000) + ' min)');
-            return true;
+            // Se o lock existe de outro separador e ainda não expirou, não há corrida: ceder já.
+            if (lock && lock.expiry > now && lock.token !== _zoeRunLockToken) {
+                console.log('ZOE AutoRun: lock ativo de outro separador, a saltar');
+                return false;
+            }
+
+            const myToken = Math.random().toString(36).slice(2) + '-' + now.toString(36) + '-' + Math.random().toString(36).slice(2);
+            _zoeRunLockToken = myToken;
+            _zoeRunLockClaimedAt = now;
+            const claim = () => {
+                const n = Date.now();
+                GM_setValue(RUN_LOCK_KEY, JSON.stringify({ token: myToken, expiry: n + RUN_LOCK_TTL, claimedAt: _zoeRunLockClaimedAt }));
+            };
+            claim();
+
+            for (let round = 0; round < 3; round++) {
+                await zoeLockSleep(200 + Math.floor(Math.random() * 250));
+                const cur = zoeLockRead(RUN_LOCK_KEY);
+                if (cur && cur.token === myToken) {
+                    // Pausa de confirmação: tempo para outra aba que acordou
+                    // entretanto reclamar por cima, em vez de nos declararmos
+                    // vencedores logo na primeira leitura.
+                    await zoeLockSleep(500 + Math.floor(Math.random() * 300));
+                    const cur2 = zoeLockRead(RUN_LOCK_KEY);
+                    if (cur2 && cur2.token === myToken) {
+                        console.log('ZOE AutoRun: novo lock criado (token: ' + myToken.substring(0,8) + '..., TTL: ' + (RUN_LOCK_TTL/60000) + ' min)');
+                        return true;
+                    }
+                    console.log('ZOE AutoRun: outro separador ganhou o lock na confirmação, a saltar');
+                    _zoeRunLockToken = null;
+                    _zoeRunLockClaimedAt = null;
+                    return false;
+                }
+                if (cur && cur.token && cur.token < myToken) {
+                    console.log('ZOE AutoRun: outro separador ganhou o lock na corrida de arranque, a saltar');
+                    _zoeRunLockToken = null;
+                    _zoeRunLockClaimedAt = null;
+                    return false;
+                }
+                // O valor guardado é de outra aba com token maior, ou foi apagado.
+                // Reclamar outra vez, mas só depois de confirmar que o valor
+                // atual não é um lock válido de outra aba: sem isto, uma aba
+                // pode apagar o lock válido de quem já ganhou e acordar todas.
+                const cur3 = zoeLockRead(RUN_LOCK_KEY);
+                const n3 = Date.now();
+                if (cur3 && cur3.token !== myToken && cur3.expiry > n3) {
+                    if (cur3.token < myToken) {
+                        console.log('ZOE AutoRun: outro separador ganhou o lock na corrida de arranque, a saltar');
+                        _zoeRunLockToken = null;
+                        _zoeRunLockClaimedAt = null;
+                        return false;
+                    }
+                    console.log('ZOE AutoRun: corrida de arranque continua, a reclamar outra vez');
+                }
+                claim();
+            }
+            console.log('ZOE AutoRun: lock não confirmado após a corrida de arranque, a saltar');
+            _zoeRunLockToken = null;
+            _zoeRunLockClaimedAt = null;
+            return false;
         } catch(e) {
             console.log('ZOE AutoRun: erro ao adquirir lock:', e.message, '- a permitir execução mesmo assim');
             return true;
@@ -1834,7 +1902,7 @@
         if (!_zoeRunLockToken) return;
         try {
             const now = Date.now();
-            GM_setValue(RUN_LOCK_KEY, JSON.stringify({ token: _zoeRunLockToken, expiry: now + RUN_LOCK_TTL }));
+            GM_setValue(RUN_LOCK_KEY, JSON.stringify({ token: _zoeRunLockToken, expiry: now + RUN_LOCK_TTL, claimedAt: _zoeRunLockClaimedAt }));
         } catch(e) {}
     }
 
@@ -1861,6 +1929,7 @@
                 console.log('ZOE AutoRun: lock libertado');
             }
             _zoeRunLockToken = null;
+            _zoeRunLockClaimedAt = null;
         } catch(e) {}
     }
 
@@ -4073,7 +4142,7 @@ function showUploadErrorModal(errorMsg) {
                         if (statusEl) statusEl.innerHTML = '<span style="color:#f44336;font-weight:bold">' + errMsg + '</span>';
                         return fail('board-post', 'Painel recusou o post em "' + boardLabel + '"; verifica permissões de escrita');
                     } else {
-                        if (statusEl) statusEl.innerHTML = '<span style="color:#4caf50">' + t('imagePostedBoard') + ' "' + boardLabel + '"!</span>';
+                        if (statusEl) statusEl.innerHTML = '<span style="color:#ffffff">' + t('imagePostedBoard') + ' "' + boardLabel + '"!</span>';
                         return true;
                     }
                 }
@@ -4368,9 +4437,9 @@ function showUploadErrorModal(errorMsg) {
 
     // --- Statsxente (timeout curto + uma nova tentativa) ---
     // O statsxente às vezes fica ~60 s pendurado e só no fim devolve a tabela vazia (servidor
-    // sem o par em cache). Com 10 s de timeout e uma repetição, desistimos depressa e a segunda
-    // tentativa apanha normalmente um servidor com o par em cache (3-5 s, com os dados).
-    const STATSXENTE_TIMEOUT_MS = 10000;
+    // sem o par em cache). Com 60 s de timeout e uma repetição, damos tempo ao servidor para
+    // responder mesmo quando está lento ou sem o par em cache.
+    const STATSXENTE_TIMEOUT_MS = 60000;
     const STATSXENTE_MAX_ATTEMPTS = 2;
 
     // Critérios de tabela válida — os mesmos usados a jusante no fluxo.
@@ -4426,7 +4495,7 @@ function showUploadErrorModal(errorMsg) {
         startClashScreenshotFlow._running = true;
                 if (autoRun) {
             console.log('ZOE AutoRun: a verificar condições para execução...');
- const lockAcquired = acquireRunLock();
+ const lockAcquired = await acquireRunLock();
             console.log('ZOE AutoRun: lock adquirido =', lockAcquired);
             if (!lockAcquired) {
                 console.log('ZOE AutoRun: outro separador está a executar o fluxo, a saltar');
